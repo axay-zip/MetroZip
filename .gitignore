@@ -1,0 +1,35 @@
+# .NET / Visual Studio / MSBuild artifacts
+bin/
+obj/
+out/
+dist/
+publish/
+TestResults/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+.vscode/
+
+# Environment & local secrets (never commit real .env files)
+.env
+.env.local
+*.secret
+crash.log
+settings.json
+
+# Installer & third-party runtime downloads
+Engine/Codecs/
+*.7z
+*.zip
+*.exe
+!Engine/7z.exe
+!Engine/7z.dll
+!Engine/7z.sfx
+
+# OS & temporary files
+Thumbs.db
+Desktop.ini
+*.tmp
+*.log

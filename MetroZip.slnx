@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MetroZip.App/MetroZip.App.csproj" />
+    <Project Path="src/MetroZip.Core/MetroZip.Core.csproj" />
+    <Project Path="src/MetroZip.Installer/MetroZip.Installer.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MetroZip.Tests/MetroZip.Tests.csproj" />
+  </Folder>
+</Solution>

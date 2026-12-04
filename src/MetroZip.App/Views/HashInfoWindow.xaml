@@ -1,0 +1,81 @@
+<mah:MetroWindow x:Class="MetroZip.App.Views.HashInfoWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
+                 Title="ARCHIVE PROPERTIES &amp; CHECKSUMS"
+                 Width="680"
+                 Height="520"
+                 WindowStartupLocation="CenterOwner"
+                 BorderThickness="1"
+                 GlowBrush="{DynamicResource MahApps.Brushes.Accent}">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock x:Name="HeaderText"
+                   Grid.Row="0"
+                   Text="Archive Properties"
+                   Style="{StaticResource MetroPageTitleStyle}"
+                   Margin="0,0,0,12" />
+
+        <!-- Checksums Card -->
+        <Border Grid.Row="1" Style="{StaticResource MetroCardBorderStyle}" Margin="0,0,0,14">
+            <StackPanel>
+                <TextBlock Text="CRYPTOGRAPHIC CHECKSUMS" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource MahApps.Brushes.Accent}" Margin="0,0,0,8" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="90" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="CRC-32" VerticalAlignment="Center" Margin="0,4" />
+                    <TextBox x:Name="CrcText" Grid.Row="0" Grid.Column="1" IsReadOnly="True" FontFamily="Consolas" Margin="0,4,8,4" />
+                    <Button Grid.Row="0" Grid.Column="2" Content="Copy" Click="CopyCrc_Click" Padding="10,4" Margin="0,4" />
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="MD5" VerticalAlignment="Center" Margin="0,4" />
+                    <TextBox x:Name="Md5Text" Grid.Row="1" Grid.Column="1" IsReadOnly="True" FontFamily="Consolas" Margin="0,4,8,4" />
+                    <Button Grid.Row="1" Grid.Column="2" Content="Copy" Click="CopyMd5_Click" Padding="10,4" Margin="0,4" />
+
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="SHA-1" VerticalAlignment="Center" Margin="0,4" />
+                    <TextBox x:Name="Sha1Text" Grid.Row="2" Grid.Column="1" IsReadOnly="True" FontFamily="Consolas" Margin="0,4,8,4" />
+                    <Button Grid.Row="2" Grid.Column="2" Content="Copy" Click="CopySha1_Click" Padding="10,4" Margin="0,4" />
+
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="SHA-256" VerticalAlignment="Center" Margin="0,4" />
+                    <TextBox x:Name="Sha256Text" Grid.Row="3" Grid.Column="1" IsReadOnly="True" FontFamily="Consolas" Margin="0,4,8,4" />
+                    <Button Grid.Row="3" Grid.Column="2" Content="Copy" Click="CopySha256_Click" Padding="10,4" Margin="0,4" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Engine Properties -->
+        <DataGrid x:Name="PropertiesGrid"
+                  Grid.Row="2"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  CanUserAddRows="False"
+                  HeadersVisibility="Column"
+                  Margin="0,0,0,12">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Property" Binding="{Binding Key}" Width="200" />
+                <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="*" />
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <Button Grid.Row="3"
+                Content="Close"
+                HorizontalAlignment="Right"
+                Style="{StaticResource MetroAccentButtonStyle}"
+                Click="Close_Click" />
+    </Grid>
+</mah:MetroWindow>

@@ -1,0 +1,448 @@
+<mah:MetroWindow x:Class="MetroZip.App.MainWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
+                 xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+                 Title="METROZIP"
+                 Width="1220"
+                 Height="780"
+                 MinWidth="960"
+                 MinHeight="620"
+                 WindowStartupLocation="CenterScreen"
+                 AllowDrop="True"
+                 Drop="Window_Drop"
+                 DragOver="Window_DragOver"
+                 BorderThickness="1"
+                 GlowBrush="{DynamicResource MahApps.Brushes.Accent}">
+
+    <mah:MetroWindow.RightWindowCommands>
+        <mah:WindowCommands>
+            <Button x:Name="TitleGuardButton" Click="GuardTile_Click" ToolTip="Toggle Zip Bomb Guard">
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconModern x:Name="TitleGuardIcon" Kind="ShieldAlert" Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock x:Name="TitleGuardText" Text="BOMB GUARD: ON" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button Click="ToggleTheme_Click" ToolTip="Switch Dark / Light Metro Theme">
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconModern Kind="Contrast" Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock x:Name="ThemeButtonText" Text="LIGHT" FontSize="11.5" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+            <Button Click="OpenSettingsFlyout_Click" ToolTip="Settings, Zip Bomb Rules &amp; Windows Context Menu">
+                <StackPanel Orientation="Horizontal">
+                    <iconPacks:PackIconModern Kind="Settings" Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <TextBlock Text="SETTINGS" FontSize="11.5" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
+        </mah:WindowCommands>
+    </mah:MetroWindow.RightWindowCommands>
+
+    <mah:MetroWindow.Flyouts>
+        <mah:FlyoutsControl>
+            <mah:Flyout x:Name="SettingsFlyout"
+                        Header="SETTINGS &amp; SHELL"
+                        Position="Right"
+                        Width="450"
+                        Theme="Adapt"
+                        IsModal="False">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,8,18,20">
+                    <StackPanel>
+                        <!-- Metro Theme & Accents -->
+                        <TextBlock Text="METRO APPEARANCE" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource MahApps.Brushes.Accent}" Margin="0,0,0,8" />
+                        <mah:ToggleSwitch x:Name="DarkThemeSwitch"
+                                          Header="Base Theme"
+                                          OnContent="Dark Metro"
+                                          OffContent="Light Metro"
+                                          Toggled="DarkThemeSwitch_Toggled"
+                                          Margin="0,0,0,10" />
+                        <TextBlock Text="Accent Tile Color" Style="{StaticResource MetroLabelStyle}" Margin="0,0,0,6" />
+                        <WrapPanel Margin="0,0,0,16">
+                            <Button Width="36" Height="36" Background="#0050EF" Tag="Cobalt" Click="AccentTile_Click" Margin="0,0,6,6" ToolTip="Cobalt" />
+                            <Button Width="36" Height="36" Background="#00ABA9" Tag="Teal" Click="AccentTile_Click" Margin="0,0,6,6" ToolTip="Teal" />
+                            <Button Width="36" Height="36" Background="#008A00" Tag="Emerald" Click="AccentTile_Click" Margin="0,0,6,6" ToolTip="Emerald" />
+                            <Button Width="36" Height="36" Background="#A20025" Tag="Crimson" Click="AccentTile_Click" Margin="0,0,6,6" ToolTip="Crimson" />
+                            <Button Width="36" Height="36" Background="#F0A30A" Tag="Amber" Click="AccentTile_Click" Margin="0,0,6,6" ToolTip="Amber" />
+                            <Button Width="36" Height="36" Background="#AA00FF" Tag="Violet" Click="AccentTile_Click" Margin="0,0,6,6" ToolTip="Violet" />
+                            <Button Width="36" Height="36" Background="#1BA1E2" Tag="Cyan" Click="AccentTile_Click" Margin="0,0,6,6" ToolTip="Cyan" />
+                            <Button Width="36" Height="36" Background="#647687" Tag="Steel" Click="AccentTile_Click" Margin="0,0,6,6" ToolTip="Steel" />
+                        </WrapPanel>
+
+                        <Separator Margin="0,4,0,14" />
+
+                        <!-- Zip Bomb Guard Configuration -->
+                        <TextBlock Text="ZIP BOMB GUARD" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource MahApps.Brushes.Accent}" Margin="0,0,0,8" />
+                        <mah:ToggleSwitch x:Name="BombGuardEnabledSwitch"
+                                          Header="Pre-extraction &amp; Runtime Bomb Protection"
+                                          OnContent="Enabled (Warns before extracting)"
+                                          OffContent="Disabled"
+                                          Toggled="BombSettingChanged"
+                                          Margin="0,0,0,10" />
+
+                        <Grid Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="120" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Max Uncompressed Size (MB)" VerticalAlignment="Center" Margin="0,4" />
+                            <TextBox x:Name="MaxSizeMbBox" Grid.Row="0" Grid.Column="1" TextChanged="BombSettingTextChanged" Margin="0,4" />
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Max Compression Ratio (:1)" VerticalAlignment="Center" Margin="0,4" />
+                            <TextBox x:Name="MaxRatioBox" Grid.Row="1" Grid.Column="1" TextChanged="BombSettingTextChanged" Margin="0,4" />
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Ratio Check Floor (MB)" VerticalAlignment="Center" Margin="0,4" />
+                            <TextBox x:Name="NoiseFloorMbBox" Grid.Row="2" Grid.Column="1" TextChanged="BombSettingTextChanged" Margin="0,4" />
+
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Max Archive Entries" VerticalAlignment="Center" Margin="0,4" />
+                            <TextBox x:Name="MaxEntriesBox" Grid.Row="3" Grid.Column="1" TextChanged="BombSettingTextChanged" Margin="0,4" />
+
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Max Nested Archives" VerticalAlignment="Center" Margin="0,4" />
+                            <TextBox x:Name="MaxNestedBox" Grid.Row="4" Grid.Column="1" TextChanged="BombSettingTextChanged" Margin="0,4" />
+                        </Grid>
+
+                        <mah:ToggleSwitch x:Name="BlockZipSlipSwitch"
+                                          Header="Block Path Traversal (Zip-Slip ../)"
+                                          OnContent="Protected"
+                                          OffContent="Allowed"
+                                          Toggled="BombSettingChanged"
+                                          Margin="0,0,0,8" />
+
+                        <mah:ToggleSwitch x:Name="RuntimeGuardSwitch"
+                                          Header="Runtime Decompression Size Guard"
+                                          OnContent="Active (stops deceptive header bombs)"
+                                          OffContent="Off"
+                                          Toggled="BombSettingChanged"
+                                          Margin="0,0,0,14" />
+
+                        <Separator Margin="0,4,0,14" />
+
+                        <!-- Windows Explorer Context Menu -->
+                        <TextBlock Text="WINDOWS CONTEXT MENU" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource MahApps.Brushes.Accent}" Margin="0,0,0,8" />
+                        <Border BorderBrush="{DynamicResource MahApps.Brushes.Gray7}" BorderThickness="1" Padding="10" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock x:Name="ContextMenuStatusText" Text="Status: Checking..." FontWeight="SemiBold" Margin="0,0,0,4" />
+                                <TextBlock Text="Registers per-user cascading MetroZip menu in HKCU\Software\Classes (no Administrator rights needed). In Windows 11, find it directly in Explorer under Show more options (Shift+F10)."
+                                           TextWrapping="Wrap"
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource MahApps.Brushes.Gray2}" />
+                            </StackPanel>
+                        </Border>
+
+                        <WrapPanel Margin="0,0,0,10">
+                            <Button Content="Register Context Menu" Style="{StaticResource MetroAccentButtonStyle}" Click="RegisterContextMenu_Click" Margin="0,0,8,8" />
+                            <Button Content="Unregister" Padding="12,8" Click="UnregisterContextMenu_Click" Margin="0,0,8,8" />
+                            <Button x:Name="SendToToggleBtn" Content="Add SendTo Shortcut" Padding="12,8" Click="ToggleSendTo_Click" Margin="0,0,8,8" />
+                            <Button Content="Associate Archive Files" Padding="12,8" Click="AssociateFiles_Click" Margin="0,0,0,8" />
+                        </WrapPanel>
+
+                        <Separator Margin="0,4,0,14" />
+
+                        <!-- Open Source Engine -->
+                        <TextBlock Text="OPEN-SOURCE ENGINE" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource MahApps.Brushes.Accent}" Margin="0,0,0,8" />
+                        <TextBlock x:Name="EngineStatusText" Text="7-Zip Engine" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,8" />
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="CustomEngineBox" mah:TextBoxHelper.Watermark="Optional custom 7z.exe or NanaZipC.exe path" Padding="5" Margin="0,0,6,0" />
+                            <Button Grid.Column="1" Content="Browse" Click="BrowseCustomEngine_Click" Padding="10,5" />
+                        </Grid>
+                        <Button Content="Apply Engine Path" HorizontalAlignment="Left" Padding="12,6" Click="ApplyCustomEngine_Click" />
+                    </StackPanel>
+                </ScrollViewer>
+            </mah:Flyout>
+        </mah:FlyoutsControl>
+    </mah:MetroWindow.Flyouts>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Top Metro Tile Command Strip -->
+        <Border Grid.Row="0" Padding="16,12,16,12" BorderBrush="{DynamicResource MahApps.Brushes.Gray7}" BorderThickness="0,0,0,1">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <StackPanel Orientation="Horizontal">
+                    <Button Style="{StaticResource MetroTileButtonStyle}" Background="#0078D7" Click="OpenArchive_Click">
+                        <StackPanel>
+                            <iconPacks:PackIconModern Kind="FolderOpen" Width="24" Height="24" HorizontalAlignment="Left" />
+                            <TextBlock Text="Open Archive" FontSize="12.5" FontWeight="SemiBold" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button x:Name="ExtractTileBtn" Style="{StaticResource MetroTileButtonStyle}" Background="#008272" Click="ExtractDialog_Click" IsEnabled="False">
+                        <StackPanel>
+                            <iconPacks:PackIconModern Kind="BoxUnfolded" Width="24" Height="24" HorizontalAlignment="Left" />
+                            <TextBlock Text="Extract..." FontSize="12.5" FontWeight="SemiBold" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button x:Name="QuickExtractTileBtn" Style="{StaticResource MetroTileButtonStyle}" Background="#107C10" Click="QuickExtract_Click" IsEnabled="False">
+                        <StackPanel>
+                            <iconPacks:PackIconModern Kind="Download" Width="24" Height="24" HorizontalAlignment="Left" />
+                            <TextBlock Text="Smart Extract" FontSize="12.5" FontWeight="SemiBold" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Style="{StaticResource MetroTileButtonStyle}" Background="#4F6BED" Click="CreateArchive_Click">
+                        <StackPanel>
+                            <iconPacks:PackIconModern Kind="Add" Width="24" Height="24" HorizontalAlignment="Left" />
+                            <TextBlock Text="Create / Add" FontSize="12.5" FontWeight="SemiBold" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button x:Name="TestTileBtn" Style="{StaticResource MetroTileButtonStyle}" Background="#5C2D91" Click="TestArchive_Click" IsEnabled="False">
+                        <StackPanel>
+                            <iconPacks:PackIconModern Kind="Check" Width="24" Height="24" HorizontalAlignment="Left" />
+                            <TextBlock Text="Test Integrity" FontSize="12.5" FontWeight="SemiBold" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button x:Name="HashTileBtn" Style="{StaticResource MetroTileButtonStyle}" Background="#486860" Click="HashInfo_Click" IsEnabled="False">
+                        <StackPanel>
+                            <iconPacks:PackIconModern Kind="Information" Width="24" Height="24" HorizontalAlignment="Left" />
+                            <TextBlock Text="Hash &amp; Info" FontSize="12.5" FontWeight="SemiBold" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button x:Name="GuardTileBtn" Style="{StaticResource MetroTileButtonStyle}" Background="#107C10" MinWidth="138" Click="GuardTile_Click">
+                        <StackPanel>
+                            <iconPacks:PackIconModern x:Name="GuardTileIcon" Kind="ShieldAlert" Width="24" Height="24" HorizontalAlignment="Left" />
+                            <TextBlock x:Name="GuardTileTitle" Text="Bomb Guard: ON" FontSize="12.5" FontWeight="SemiBold" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Style="{StaticResource MetroTileButtonStyle}" Background="#323130" Margin="0" Click="OpenSettingsFlyout_Click">
+                        <StackPanel>
+                            <iconPacks:PackIconModern Kind="Cog" Width="24" Height="24" HorizontalAlignment="Left" />
+                            <TextBlock Text="Shell &amp; Settings" FontSize="12.5" FontWeight="SemiBold" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- HOME PANORAMA VIEW (Shown when no archive is open) -->
+        <ScrollViewer x:Name="HomeView" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="24,20">
+            <StackPanel>
+                <TextBlock Text="welcome to metrozip" FontFamily="Segoe UI Light, Segoe UI" FontSize="34" FontWeight="Light" Margin="0,0,0,4" />
+                <TextBlock Text="Open-source archive manager with full creation liberty, Zip Bomb protection, and Explorer context menu integration."
+                           Style="{StaticResource MetroLabelStyle}" FontSize="13.5" Margin="0,0,0,20" />
+
+                <!-- Hero Drop Zone -->
+                <Border Background="{DynamicResource MahApps.Brushes.Control.Background}"
+                        BorderBrush="{DynamicResource MahApps.Brushes.Accent}"
+                        BorderThickness="2"
+                        Padding="28"
+                        Margin="0,0,0,22">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <iconPacks:PackIconModern Kind="Box" Width="46" Height="46" Foreground="{DynamicResource MahApps.Brushes.Accent}" VerticalAlignment="Center" Margin="0,0,20,0" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="Drag &amp; drop any archive or files right here" FontSize="19" FontFamily="Segoe UI Semilight" />
+                            <TextBlock Text="Drop a .zip, .7z, .rar, .tar, .br, .tbr, .zst, .tzst, .lz4, .lz, .gz, .xz, .wim, .iso, .deb, .rpm, or .vhdx to browse &amp; scan — or drop regular files/folders to pack a new archive."
+                                       TextWrapping="Wrap"
+                                       Style="{StaticResource MetroLabelStyle}"
+                                       Margin="0,4,0,0" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                            <Button Content="Browse Archive..." Style="{StaticResource MetroAccentButtonStyle}" Click="OpenArchive_Click" Margin="0,0,10,0" />
+                            <Button Content="New Archive..." Padding="16,8" Click="CreateArchive_Click" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Two Column Metro Cards: Recent Archives & Engine / Context Menu Quick Cards -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="18" />
+                        <ColumnDefinition Width="420" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Recent Archives -->
+                    <Border Grid.Column="0" Style="{StaticResource MetroCardBorderStyle}">
+                        <StackPanel>
+                            <TextBlock Text="RECENT ARCHIVES" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource MahApps.Brushes.Accent}" Margin="0,0,0,10" />
+                            <ListBox x:Name="RecentArchivesList"
+                                     MinHeight="200"
+                                     BorderThickness="0"
+                                     MouseDoubleClick="RecentArchivesList_DoubleClick">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" Margin="2,4">
+                                            <iconPacks:PackIconModern Kind="Box" Width="16" Height="16" Foreground="{DynamicResource MahApps.Brushes.Accent}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                            <TextBlock Text="{Binding}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <TextBlock x:Name="NoRecentText" Text="No recent archives yet. Open an archive or right-click a file in Windows Explorer!" Style="{StaticResource MetroLabelStyle}" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Right Info Cards -->
+                    <StackPanel Grid.Column="2">
+                        <Border Style="{StaticResource MetroCardBorderStyle}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="SUPPORTED OPEN-SOURCE FORMATS" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource MahApps.Brushes.Accent}" Margin="0,0,0,8" />
+                                <TextBlock Text="Read &amp; Extract (60+): 7z, ZIP, ZIPX, RAR, RAR5, Brotli (.br/.tbr/.tar.br), Zstandard (.zst/.tzst/.tar.zst), LZ4 (.lz4/.tar.lz4), LZip (.lz), LZ5, Lizard, TAR, GZ/TGZ, BZ2/TBZ2, XZ/TXZ, LZMA, WIM/ESD, ISO/UDF, CAB, CHM, CPIO, DEB, RPM, DMG, HFS, EXT2/3/4, NTFS, FAT, VHD/VHDX, VMDK, VDI, QCOW2, SquashFS, NSIS, MSI, ARJ, LZH, XAR, APK, JAR."
+                                           TextWrapping="Wrap"
+                                           FontSize="12"
+                                           Margin="0,0,0,8" />
+                                <TextBlock Text="Create &amp; Modify: 7z (LZMA2/FLZMA2/Brotli/Zstd/LZ4/LZ5/Lizard/PPMd + AES-256 + encrypted headers + SFX .exe + split volumes), ZIP (AES-256/ZipCrypto), ISO (ISO-9660 + Joliet), TAR.BR (Brotli), TAR.ZST (Zstandard), TAR.LZ4, TAR.GZ, TAR, WIM, BR, ZST, LZ4, GZIP, BZIP2, XZ."
+                                           TextWrapping="Wrap"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource MahApps.Brushes.Gray2}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource MetroCardBorderStyle}">
+                            <StackPanel>
+                                <TextBlock Text="WINDOWS CONTEXT MENU &amp; BOMB GUARD" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource MahApps.Brushes.Accent}" Margin="0,0,0,8" />
+                                <TextBlock x:Name="HomeShellStatusText" Text="Context menu status..." TextWrapping="Wrap" FontSize="12" Margin="0,0,0,10" />
+                                <WrapPanel>
+                                    <Button Content="Register Explorer Menu" Style="{StaticResource MetroAccentButtonStyle}" Click="RegisterContextMenu_Click" Margin="0,0,8,6" />
+                                    <Button Content="Configure Bomb Guard" Padding="12,8" Click="OpenSettingsFlyout_Click" Margin="0,0,0,6" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- ARCHIVE EXPLORER VIEW (Shown when an archive is open) -->
+        <Grid x:Name="ExplorerView" Grid.Row="1" Visibility="Collapsed" Margin="16,12,16,8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!-- Navigation & Search Bar -->
+            <Grid Grid.Row="0" Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="240" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Button Grid.Column="0" Content="Home" Padding="12,6" Margin="0,0,6,0" Click="GoHome_Click" />
+                <Button Grid.Column="1" Content="Up" Padding="12,6" Margin="0,0,8,0" Click="NavigateUp_Click" />
+                <TextBox x:Name="BreadcrumbBox" Grid.Column="2" IsReadOnly="True" Padding="8,6" FontFamily="Consolas" Margin="0,0,10,0" />
+                <TextBox x:Name="SearchBox" Grid.Column="3" mah:TextBoxHelper.Watermark="Filter entries in archive..." Padding="8,6" TextChanged="SearchBox_TextChanged" Margin="0,0,8,0" />
+                <Button x:Name="DeleteEntryButton" Grid.Column="4" Content="Delete Selected" Padding="12,6" Click="DeleteSelectedEntries_Click" ToolTip="Delete selected entries from writable archive (.7z/.zip/.tar)" />
+            </Grid>
+
+            <!-- Split Browser: Tree + Stats on Left, Entries Grid on Right -->
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="280" MinWidth="200" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Grid Grid.Column="0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" BorderBrush="{DynamicResource MahApps.Brushes.Gray7}" BorderThickness="1" Padding="4" Margin="0,0,0,10">
+                        <TreeView x:Name="FolderTree" SelectedItemChanged="FolderTree_SelectedItemChanged" BorderThickness="0">
+                            <TreeView.ItemTemplate>
+                                <HierarchicalDataTemplate ItemsSource="{Binding Children}">
+                                    <StackPanel Orientation="Horizontal" Margin="2">
+                                        <iconPacks:PackIconModern Kind="Folder" Width="14" Height="14" Foreground="#E8A838" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </HierarchicalDataTemplate>
+                            </TreeView.ItemTemplate>
+                        </TreeView>
+                    </Border>
+
+                    <!-- Archive Stats & Zip Bomb Safety Badge -->
+                    <Border Grid.Row="1" Style="{StaticResource MetroCardBorderStyle}">
+                        <StackPanel>
+                            <TextBlock x:Name="ArchiveSummaryTitle" Text="ARCHIVE SUMMARY" FontWeight="SemiBold" FontSize="11.5" Foreground="{DynamicResource MahApps.Brushes.Accent}" Margin="0,0,0,6" />
+                            <TextBlock x:Name="ArchiveStatsText" Text="" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8" />
+                            <Button x:Name="SafetyScanBadgeButton"
+                                    Click="SafetyScanBadge_Click"
+                                    HorizontalAlignment="Stretch"
+                                    Padding="10,7"
+                                    Foreground="White"
+                                    BorderThickness="0"
+                                    Cursor="Hand">
+                                <TextBlock x:Name="SafetyScanBadgeText" Text="ZIP BOMB SCAN: SAFE" FontWeight="SemiBold" FontSize="11.5" TextAlignment="Center" />
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" Background="Transparent" />
+
+                <DataGrid x:Name="EntriesDataGrid"
+                          Grid.Column="2"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          CanUserAddRows="False"
+                          SelectionMode="Extended"
+                          GridLinesVisibility="Horizontal"
+                          HeadersVisibility="Column"
+                          MouseDoubleClick="EntriesDataGrid_DoubleClick">
+                    <DataGrid.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Extract Selected..." Click="ExtractSelected_Click" />
+                            <MenuItem Header="Preview / Open Selected" Click="PreviewSelected_Click" />
+                            <MenuItem Header="Copy Entry Path" Click="CopyEntryPath_Click" />
+                            <Separator />
+                            <MenuItem Header="Delete from Archive" Click="DeleteSelectedEntries_Click" />
+                        </ContextMenu>
+                    </DataGrid.ContextMenu>
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="" Width="34">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <iconPacks:PackIconModern Kind="{Binding IconKind}" Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Name" Binding="{Binding DisplayName}" Width="280" />
+                        <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" Width="95" />
+                        <DataGridTextColumn Header="Packed" Binding="{Binding PackedText}" Width="95" />
+                        <DataGridTextColumn Header="Ratio" Binding="{Binding RatioText}" Width="110" />
+                        <DataGridTextColumn Header="Modified" Binding="{Binding ModifiedText}" Width="130" />
+                        <DataGridTextColumn Header="Method" Binding="{Binding Method}" Width="90" />
+                        <DataGridTextColumn Header="Attributes" Binding="{Binding Attributes}" Width="80" />
+                        <DataGridTextColumn Header="Encrypted" Binding="{Binding EncryptedText}" Width="75" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </Grid>
+
+        <!-- Bottom Metro Status Bar -->
+        <Border Grid.Row="2" Background="{DynamicResource MahApps.Brushes.Accent}" Padding="16,6">
+            <DockPanel LastChildFill="False">
+                <TextBlock x:Name="StatusLeftText" DockPanel.Dock="Left" Text="Ready" Foreground="White" FontSize="12" VerticalAlignment="Center" />
+                <TextBlock x:Name="StatusRightText" DockPanel.Dock="Right" Text="Engine: 7-Zip" Foreground="#E6FFFFFF" FontSize="12" VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</mah:MetroWindow>

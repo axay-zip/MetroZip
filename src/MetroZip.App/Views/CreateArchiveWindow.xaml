@@ -1,0 +1,236 @@
+<mah:MetroWindow x:Class="MetroZip.App.Views.CreateArchiveWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
+                 xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
+                 Title="CREATE ARCHIVE - MAXIMUM LIBERTY"
+                 Width="920"
+                 Height="710"
+                 MinWidth="820"
+                 MinHeight="620"
+                 WindowStartupLocation="CenterScreen"
+                 BorderThickness="1"
+                 GlowBrush="{DynamicResource MahApps.Brushes.Accent}">
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,12">
+            <StackPanel DockPanel.Dock="Left">
+                <TextBlock Text="Add to Archive" Style="{StaticResource MetroPageTitleStyle}" />
+                <TextBlock Text="Full open-source compression liberty via 7-Zip engine (7z, ZIP, TAR, WIM, GZIP, BZIP2, XZ, SFX)"
+                           Style="{StaticResource MetroLabelStyle}" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Main 2-Column Metro Layout -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="340" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left Column: Input Sources & Output Path -->
+            <Border Grid.Column="0" Style="{StaticResource MetroCardBorderStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Text="SOURCE FILES &amp; FOLDERS" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource MahApps.Brushes.Accent}" Margin="0,0,0,8" />
+
+                    <ListBox x:Name="InputsListBox"
+                             Grid.Row="1"
+                             AllowDrop="True"
+                             Drop="InputsListBox_Drop"
+                             SelectionMode="Extended"
+                             BorderThickness="1"
+                             BorderBrush="{DynamicResource MahApps.Brushes.Gray7}"
+                             Margin="0,0,0,10" />
+
+                    <WrapPanel Grid.Row="2" Margin="0,0,0,14">
+                        <Button Content="+ Files" Click="AddFiles_Click" Padding="10,6" Margin="0,0,6,6" />
+                        <Button Content="+ Folder" Click="AddFolder_Click" Padding="10,6" Margin="0,0,6,6" />
+                        <Button Content="Remove" Click="RemoveSelected_Click" Padding="10,6" Margin="0,0,6,6" />
+                        <Button Content="Clear" Click="ClearInputs_Click" Padding="10,6" Margin="0,0,0,6" />
+                    </WrapPanel>
+
+                    <TextBlock Grid.Row="3" Text="OUTPUT ARCHIVE PATH" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource MahApps.Brushes.Accent}" Margin="0,0,0,6" />
+
+                    <Grid Grid.Row="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="OutputPathTextBox"
+                                 Grid.Column="0"
+                                 TextChanged="OptionChanged"
+                                 Padding="6"
+                                 Margin="0,0,6,0" />
+                        <Button Grid.Column="1" Content="Browse..." Click="BrowseOutput_Click" Padding="10,6" />
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- Right Column: Compression, Split Volumes, Encryption, Advanced Liberty -->
+            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <!-- Format & Compression Card -->
+                    <Border Style="{StaticResource MetroCardBorderStyle}" Margin="0,0,0,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="COMPRESSION &amp; FORMAT" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource MahApps.Brushes.Accent}" Margin="0,0,0,10" />
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Archive Format" VerticalAlignment="Center" Margin="0,4" />
+                            <ComboBox x:Name="FormatCombo" Grid.Row="1" Grid.Column="1" DisplayMemberPath="DisplayName" SelectionChanged="FormatCombo_SelectionChanged" Margin="0,4" />
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Compression Level" VerticalAlignment="Center" Margin="0,4" />
+                            <ComboBox x:Name="LevelCombo" Grid.Row="2" Grid.Column="1" SelectionChanged="OptionChanged" Margin="0,4" />
+
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Compression Method" VerticalAlignment="Center" Margin="0,4" />
+                            <ComboBox x:Name="MethodCombo" Grid.Row="3" Grid.Column="1" SelectionChanged="OptionChanged" Margin="0,4" />
+
+                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Dictionary Size" VerticalAlignment="Center" Margin="0,4" />
+                            <ComboBox x:Name="DictionaryCombo" Grid.Row="4" Grid.Column="1" SelectionChanged="OptionChanged" Margin="0,4" />
+
+                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Word Size" VerticalAlignment="Center" Margin="0,4" />
+                            <ComboBox x:Name="WordSizeCombo" Grid.Row="5" Grid.Column="1" SelectionChanged="OptionChanged" Margin="0,4" />
+
+                            <TextBlock Grid.Row="6" Grid.Column="0" Text="Solid Block Size" VerticalAlignment="Center" Margin="0,4" />
+                            <ComboBox x:Name="SolidCombo" Grid.Row="6" Grid.Column="1" SelectionChanged="OptionChanged" Margin="0,4" />
+
+                            <TextBlock Grid.Row="7" Grid.Column="0" Text="CPU Threads" VerticalAlignment="Center" Margin="0,4" />
+                            <StackPanel Grid.Row="7" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
+                                <Slider x:Name="ThreadsSlider" Width="210" Minimum="1" Maximum="32" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="OptionChanged" VerticalAlignment="Center" />
+                                <TextBlock x:Name="ThreadsLabel" Text="8" Margin="10,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            </StackPanel>
+
+                            <TextBlock Grid.Row="8" Grid.Column="0" Text="Split to Volumes" VerticalAlignment="Center" Margin="0,4" />
+                            <ComboBox x:Name="VolumeCombo" Grid.Row="8" Grid.Column="1" IsEditable="True" TextBoxBase.TextChanged="OptionChanged" SelectionChanged="OptionChanged" Margin="0,4" ToolTip="Leave empty for single file, or enter size like 10M, 100M, 700M, 4G" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Encryption Card -->
+                    <Border Style="{StaticResource MetroCardBorderStyle}" Margin="0,0,0,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="ENCRYPTION" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource MahApps.Brushes.Accent}" Margin="0,0,0,10" />
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Password" VerticalAlignment="Center" Margin="0,4" />
+                            <PasswordBox x:Name="PasswordBox" Grid.Row="1" Grid.Column="1" PasswordChanged="OptionChanged" Margin="0,4" />
+
+                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Confirm Password" VerticalAlignment="Center" Margin="0,4" />
+                            <PasswordBox x:Name="ConfirmPasswordBox" Grid.Row="2" Grid.Column="1" Margin="0,4" />
+
+                            <TextBlock Grid.Row="3" Grid.Column="0" Text="Encryption Method" VerticalAlignment="Center" Margin="0,4" />
+                            <ComboBox x:Name="EncryptionMethodCombo" Grid.Row="3" Grid.Column="1" SelectionChanged="OptionChanged" Margin="0,4">
+                                <ComboBoxItem Content="AES-256 (Strongest)" IsSelected="True" />
+                                <ComboBoxItem Content="ZipCrypto (Legacy ZIP)" />
+                            </ComboBox>
+
+                            <CheckBox x:Name="EncryptHeadersCheck"
+                                      Grid.Row="4"
+                                      Grid.Column="1"
+                                      Content="Encrypt file names (-mhe=on, 7z only)"
+                                      Checked="OptionChanged"
+                                      Unchecked="OptionChanged"
+                                      Margin="0,6,0,0" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Advanced Liberty Options -->
+                    <Border Style="{StaticResource MetroCardBorderStyle}">
+                        <StackPanel>
+                            <TextBlock Text="ADVANCED LIBERTY &amp; OPTIONS" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource MahApps.Brushes.Accent}" Margin="0,0,0,10" />
+
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="150" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Update Mode" VerticalAlignment="Center" />
+                                <ComboBox x:Name="UpdateModeCombo" Grid.Column="1" SelectionChanged="OptionChanged">
+                                    <ComboBoxItem Content="Add and replace files" IsSelected="True" />
+                                    <ComboBoxItem Content="Update and add files" />
+                                    <ComboBoxItem Content="Freshen existing files" />
+                                    <ComboBoxItem Content="Synchronize files" />
+                                </ComboBox>
+                            </Grid>
+
+                            <WrapPanel Margin="0,4,0,8">
+                                <CheckBox x:Name="CreateSfxCheck" Content="Create SFX (.exe)" Checked="SfxCheck_Changed" Unchecked="SfxCheck_Changed" Margin="0,0,16,6" />
+                                <CheckBox x:Name="DeleteSourceCheck" Content="Delete source files after compression (-sdel)" Checked="OptionChanged" Unchecked="OptionChanged" Margin="0,0,16,6" />
+                                <CheckBox x:Name="StoreSymLinksCheck" Content="Store symbolic links (-snl)" Checked="OptionChanged" Unchecked="OptionChanged" Margin="0,0,16,6" />
+                                <CheckBox x:Name="StoreNtfsStreamsCheck" Content="Store NTFS alt streams (-sns)" Checked="OptionChanged" Unchecked="OptionChanged" Margin="0,0,16,6" />
+                                <CheckBox x:Name="PreserveFullPathsCheck" Content="Store full paths (-spf)" Checked="OptionChanged" Unchecked="OptionChanged" Margin="0,0,0,6" />
+                            </WrapPanel>
+
+                            <TextBlock Text="Custom CLI Parameters (Maximum Liberty pass-through, e.g. -xr!*.tmp -mtc=on)" Style="{StaticResource MetroLabelStyle}" Margin="0,0,0,4" />
+                            <TextBox x:Name="ExtraCliTextBox"
+                                     TextChanged="OptionChanged"
+                                     FontFamily="Consolas"
+                                     Padding="6"
+                                     mah:TextBoxHelper.Watermark="Optional raw 7-Zip flags..." />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- Live Command Preview -->
+        <Border Grid.Row="2" Background="{DynamicResource MahApps.Brushes.Gray10}" BorderBrush="{DynamicResource MahApps.Brushes.Gray7}" BorderThickness="1" Padding="10,8" Margin="0,12,0,12">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Left" Text="CLI PREVIEW: " FontWeight="Bold" FontSize="11" Foreground="{DynamicResource MahApps.Brushes.Accent}" VerticalAlignment="Center" />
+                <TextBox x:Name="CommandPreviewBox"
+                         IsReadOnly="True"
+                         BorderThickness="0"
+                         Background="Transparent"
+                         FontFamily="Consolas"
+                         FontSize="11.5"
+                         VerticalAlignment="Center" />
+            </DockPanel>
+        </Border>
+
+        <!-- Footer Buttons -->
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Cancel" IsCancel="True" Padding="18,8" Margin="0,0,10,0" Click="Cancel_Click" />
+            <Button Content="Create Archive" IsDefault="True" Style="{StaticResource MetroAccentButtonStyle}" Click="Create_Click" />
+        </StackPanel>
+    </Grid>
+</mah:MetroWindow>
