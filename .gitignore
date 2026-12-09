@@ -14,7 +14,8 @@ TestResults/
 
 # Environment & local secrets (never commit real .env files)
 .env
-.env.local
+.env.*
+!.env.example
 *.secret
 crash.log
 settings.json
