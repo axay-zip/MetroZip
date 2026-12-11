@@ -13,6 +13,7 @@ using MetroZip.Core.Engine;
 using MetroZip.Core.Models;
 using MetroZip.Core.Services;
 using Microsoft.Win32;
+using SystemEvents = Microsoft.Win32.SystemEvents;
 using ShellContextMenu = MetroZip.Core.Services.ContextMenuService;
 
 namespace MetroZip.App;
@@ -37,10 +38,29 @@ public partial class MainWindow : MetroWindow
         _settings = settings;
 
         SyncSettingsToUi();
+        ApplyTheme();
         RefreshShellStatus();
         RefreshEngineStatus();
         RefreshRecentArchives();
         UpdateGuardVisuals();
+        SourceInitialized += (_, _) => ApplyTheme();
+        SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
+        Closed += (_, _) => SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
+    }
+
+    private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+    {
+        if (string.Equals(_settings.ThemeBase, "Dark", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(_settings.ThemeBase, "Light", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        Dispatcher.Invoke(() =>
+        {
+            ApplyTheme();
+            SyncSettingsToUi();
+        });
     }
 
     public async Task OpenArchiveAsync(string archivePath)
@@ -80,8 +100,10 @@ public partial class MainWindow : MetroWindow
             _currentArchivePassword = password ?? string.Empty;
             _currentDirectory = string.Empty;
             _currentBombReport = await _archiveService.AnalyzeZipBombWithNestedAsync(info, password, _settings.ZipBomb);
-
-            _settingsService.RecordRecentArchive(_settings, archivePath);
+            string safety = !_settings.ZipBomb.Enabled
+                ? "Off"
+                : _currentBombReport.IsSuspicious ? "Warning" : "Safe";
+            _settingsService.RecordRecentArchive(_settings, archivePath, safety);
             RefreshRecentArchives();
             RenderArchiveView();
             return;
@@ -118,14 +140,10 @@ public partial class MainWindow : MetroWindow
     {
         if (_currentArchive is null) return;
 
-        Title = $"METROZIP — {_currentArchive.FileName}";
+        Title = $"MetroZip — {_currentArchive.FileName}";
         HomeView.Visibility = Visibility.Collapsed;
         ExplorerView.Visibility = Visibility.Visible;
-
-        ExtractTileBtn.IsEnabled = true;
-        QuickExtractTileBtn.IsEnabled = true;
-        TestTileBtn.IsEnabled = true;
-        HashTileBtn.IsEnabled = true;
+        SetArchiveCommandsVisible(true);
 
         bool writable = string.Equals(_currentArchive.ArchiveType, "7z", StringComparison.OrdinalIgnoreCase) ||
                         string.Equals(_currentArchive.ArchiveType, "zip", StringComparison.OrdinalIgnoreCase) ||
@@ -147,18 +165,19 @@ public partial class MainWindow : MetroWindow
         if (_currentBombReport is { IsSuspicious: true })
         {
             SafetyScanBadgeButton.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#C50F1F"));
-            SafetyScanBadgeText.Text = $"WARNING: {_currentBombReport.RiskLevel.ToString().ToUpperInvariant()} ({_currentBombReport.Triggers.Count})";
+            SafetyScanBadgeText.Text = "Ask before extracting";
         }
         else if (!_settings.ZipBomb.Enabled)
         {
             SafetyScanBadgeButton.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#7A7574"));
-            SafetyScanBadgeText.Text = "ZIP BOMB GUARD: OFF";
+            SafetyScanBadgeText.Text = "Bomb guard is off";
         }
         else
         {
             SafetyScanBadgeButton.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#107C10"));
-            SafetyScanBadgeText.Text = "ZIP BOMB SCAN: SAFE";
+            SafetyScanBadgeText.Text = "Safe to extract";
         }
+        SelectionDetailText.Text = "Select a file to see packed size, ratio, and method.";
 
         StatusLeftText.Text = $"{_currentArchive.FileName} — {_currentArchive.FileCount:N0} files ({ArchiveEntry.FormatBytes(_currentArchive.TotalUncompressedSize)})";
     }
@@ -277,16 +296,44 @@ public partial class MainWindow : MetroWindow
             }
         }
 
-        EntriesDataGrid.ItemsSource = rows
+        var ordered = rows
             .OrderByDescending(r => r.IsDirectory)
             .ThenBy(r => r.DisplayName, StringComparer.OrdinalIgnoreCase)
             .ToList();
+
+        const int cap = 4000;
+        if (ordered.Count > cap)
+        {
+            EntryCapText.Visibility = Visibility.Visible;
+            EntryCapText.Text = $"Showing the first {cap:N0} of {ordered.Count:N0} entries. Filter the name to narrow this folder.";
+            ordered = ordered.Take(cap).ToList();
+        }
+        else
+        {
+            EntryCapText.Visibility = Visibility.Collapsed;
+        }
+
+        EntriesDataGrid.ItemsSource = ordered;
+    }
+
+    private void SetArchiveCommandsVisible(bool visible)
+    {
+        var state = visible ? Visibility.Visible : Visibility.Collapsed;
+        HomeBarButton.Visibility = state;
+        ExtractTileBtn.Visibility = state;
+        QuickExtractTileBtn.Visibility = state;
+        TestTileBtn.Visibility = state;
+        HashTileBtn.Visibility = state;
     }
 
     private void SyncSettingsToUi()
     {
         _loadingSettingsUi = true;
-        DarkThemeSwitch.IsOn = string.Equals(_settings.ThemeBase, "Dark", StringComparison.OrdinalIgnoreCase);
+        bool followSystem = !string.Equals(_settings.ThemeBase, "Dark", StringComparison.OrdinalIgnoreCase)
+                            && !string.Equals(_settings.ThemeBase, "Light", StringComparison.OrdinalIgnoreCase);
+        MatchWindowsSwitch.IsOn = followSystem;
+        DarkThemeSwitch.IsEnabled = !followSystem;
+        DarkThemeSwitch.IsOn = followSystem ? !WindowsUsesLightTheme() : string.Equals(_settings.ThemeBase, "Dark", StringComparison.OrdinalIgnoreCase);
         ThemeButtonText.Text = DarkThemeSwitch.IsOn ? "LIGHT" : "DARK";
 
         BombGuardEnabledSwitch.IsOn = _settings.ZipBomb.Enabled;
@@ -306,8 +353,9 @@ public partial class MainWindow : MetroWindow
         bool on = _settings.ZipBomb.Enabled;
         TitleGuardText.Text = on ? "BOMB GUARD: ON" : "BOMB GUARD: OFF";
         TitleGuardIcon.Kind = on ? PackIconModernKind.ShieldAlert : PackIconModernKind.Warning;
-        GuardTileTitle.Text = on ? "Bomb Guard: ON" : "Bomb Guard: OFF";
+        GuardTileTitle.Text = on ? "Guard on" : "Guard off";
         GuardTileBtn.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(on ? "#107C10" : "#C50F1F"));
+        GuardTileBtn.Foreground = Brushes.White;
     }
 
     private void RefreshShellStatus()
@@ -338,16 +386,50 @@ public partial class MainWindow : MetroWindow
         EngineStatusText.Text = eng.Found
             ? $"Active Engine: {eng.EngineName} ({eng.Version})\nPath: {eng.ExecutablePath}\n{codecsInfo}"
             : "7-Zip executable not found — using Managed Codecs (SharpCompress + Brotli + Zstd + LZ4).";
-        StatusRightText.Text = eng.Found
+        string engineLine = eng.Found
             ? (eng.HasModernCodecsPlugin ? $"Engine: {eng.EngineName} + Modern Codecs" : $"Engine: {eng.EngineName} {eng.Version}")
             : "Engine: Managed Codecs";
+        if (!string.IsNullOrWhiteSpace(eng.TrustNote))
+        {
+            engineLine += "\n" + eng.TrustNote;
+        }
+        StatusRightText.Text = engineLine.Replace('\n', ' ');
+        InspectorEngineText.Text = eng.Found
+            ? $"{eng.EngineName} {eng.Version}" + (string.IsNullOrWhiteSpace(eng.TrustNote) ? "" : "\n" + eng.TrustNote)
+            : "Managed codecs";
     }
 
     private void RefreshRecentArchives()
     {
-        var valid = _settings.RecentArchives.Where(File.Exists).ToList();
-        RecentArchivesList.ItemsSource = valid;
-        NoRecentText.Visibility = valid.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        var cards = new List<RecentArchiveCard>();
+        foreach (string path in _settings.RecentArchives.Where(File.Exists))
+        {
+            long length = new FileInfo(path).Length;
+            _settings.RecentSafety.TryGetValue(path, out string? safety);
+            cards.Add(new RecentArchiveCard
+            {
+                Path = path,
+                Name = System.IO.Path.GetFileName(path),
+                Detail = ArchiveEntry.FormatBytes(length),
+                SafetyLabel = safety switch
+                {
+                    "Safe" => "Safe to extract",
+                    "Warning" => "Ask before extracting",
+                    "Off" => "Guard was off",
+                    _ => "Not scanned this session"
+                }
+            });
+        }
+        RecentShelf.ItemsSource = cards;
+        NoRecentText.Visibility = cards.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private async void RecentShelf_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string path })
+        {
+            await OpenArchiveAsync(path);
+        }
     }
 
     private async void OpenArchive_Click(object sender, RoutedEventArgs e)
@@ -475,7 +557,18 @@ public partial class MainWindow : MetroWindow
 
     private void ToggleTheme_Click(object sender, RoutedEventArgs e)
     {
-        _settings.ThemeBase = string.Equals(_settings.ThemeBase, "Dark", StringComparison.OrdinalIgnoreCase) ? "Light" : "Dark";
+        bool darkNow = string.Equals(ResolveThemeBase(), "Dark", StringComparison.OrdinalIgnoreCase);
+        _settings.ThemeBase = darkNow ? "Light" : "Dark";
+        ApplyTheme();
+        SyncSettingsToUi();
+        _settingsService.Save(_settings);
+    }
+
+    private void MatchWindowsSwitch_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettingsUi) return;
+        _settings.ThemeBase = MatchWindowsSwitch.IsOn ? "System" : (DarkThemeSwitch.IsOn ? "Dark" : "Light");
+        DarkThemeSwitch.IsEnabled = !MatchWindowsSwitch.IsOn;
         ApplyTheme();
         SyncSettingsToUi();
         _settingsService.Save(_settings);
@@ -502,7 +595,29 @@ public partial class MainWindow : MetroWindow
 
     private void ApplyTheme()
     {
-        ThemeManager.Current.ChangeTheme(Application.Current, $"{_settings.ThemeBase}.{_settings.AccentColor}");
+        string theme = $"{ResolveThemeBase()}.{_settings.AccentColor}";
+        ThemeManager.Current.ChangeTheme(Application.Current, theme);
+        WindowBackdrop.Apply(this, string.Equals(ResolveThemeBase(), "Dark", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private string ResolveThemeBase()
+    {
+        if (string.Equals(_settings.ThemeBase, "Light", StringComparison.OrdinalIgnoreCase)) return "Light";
+        if (string.Equals(_settings.ThemeBase, "Dark", StringComparison.OrdinalIgnoreCase)) return "Dark";
+        return WindowsUsesLightTheme() ? "Light" : "Dark";
+    }
+
+    private static bool WindowsUsesLightTheme()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+            return key?.GetValue("AppsUseLightTheme") is int value && value == 1;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private void BombSettingChanged(object sender, RoutedEventArgs e)
@@ -625,13 +740,10 @@ public partial class MainWindow : MetroWindow
     {
         _currentArchive = null;
         _currentBombReport = null;
-        Title = "METROZIP";
+        Title = "MetroZip";
         ExplorerView.Visibility = Visibility.Collapsed;
         HomeView.Visibility = Visibility.Visible;
-        ExtractTileBtn.IsEnabled = false;
-        QuickExtractTileBtn.IsEnabled = false;
-        TestTileBtn.IsEnabled = false;
-        HashTileBtn.IsEnabled = false;
+        SetArchiveCommandsVisible(false);
         StatusLeftText.Text = "Ready";
     }
 
@@ -751,12 +863,19 @@ public partial class MainWindow : MetroWindow
             .ToList();
     }
 
-    private async void RecentArchivesList_DoubleClick(object sender, MouseButtonEventArgs e)
+    private void EntriesDataGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (RecentArchivesList.SelectedItem is string path)
+        if (EntriesDataGrid.SelectedItem is not EntryViewRow row)
         {
-            await OpenArchiveAsync(path);
+            SelectionDetailText.Text = "Select a file to see packed size, ratio, and method.";
+            return;
         }
+
+        SelectionDetailText.Text = row.IsDirectory
+            ? row.DisplayName + "\nFolder"
+            : $"{row.DisplayName}\nPacked {row.PackedText}\nRatio {row.RatioText}\nMethod {(string.IsNullOrWhiteSpace(row.Method) ? "—" : row.Method)}"
+              + (string.IsNullOrWhiteSpace(row.EncryptedText) ? "" : "\nEncrypted")
+              + (string.IsNullOrWhiteSpace(row.Attributes) ? "" : $"\n{row.Attributes}");
     }
 
     private void Window_DragOver(object sender, DragEventArgs e)
@@ -787,6 +906,14 @@ public partial class MainWindow : MetroWindow
         public List<ArchiveFolderNode> Children { get; set; } = [];
     }
 
+    public sealed class RecentArchiveCard
+    {
+        public string Path { get; init; } = string.Empty;
+        public string Name { get; init; } = string.Empty;
+        public string Detail { get; init; } = string.Empty;
+        public string SafetyLabel { get; init; } = string.Empty;
+    }
+
     public sealed class EntryViewRow
     {
         public PackIconModernKind IconKind { get; set; }
@@ -801,9 +928,17 @@ public partial class MainWindow : MetroWindow
         public string Attributes { get; set; } = string.Empty;
         public string EncryptedText { get; set; } = string.Empty;
 
+        private static PackIconModernKind IconFor(ArchiveEntry entry)
+        {
+            if (entry.IsDirectory) return PackIconModernKind.Folder;
+            if (entry.IsEncrypted) return PackIconModernKind.Lock;
+            if (ArchiveFormatCatalog.IsArchiveFile(entry.Name)) return PackIconModernKind.Box;
+            return PackIconModernKind.Page;
+        }
+
         public static EntryViewRow FromEntry(ArchiveEntry entry, bool showFullPath) => new()
         {
-            IconKind = entry.IsDirectory ? PackIconModernKind.Folder : (entry.IsEncrypted ? PackIconModernKind.Lock : PackIconModernKind.Page),
+            IconKind = IconFor(entry),
             DisplayName = showFullPath ? entry.FullPath : entry.Name,
             FullPath = entry.FullPath,
             IsDirectory = entry.IsDirectory,

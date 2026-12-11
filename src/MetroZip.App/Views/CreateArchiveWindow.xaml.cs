@@ -44,6 +44,7 @@ public partial class CreateArchiveWindow : MetroWindow
         SuggestOutputPath();
         _initializing = false;
         ApplyFormatCapabilities();
+        UpdateCompatibilityWarning();
         UpdateCommandPreview();
     }
 
@@ -130,7 +131,43 @@ public partial class CreateArchiveWindow : MetroWindow
     {
         if (_initializing) return;
         ThreadsLabel.Text = ((int)ThreadsSlider.Value).ToString();
+        UpdateCompatibilityWarning();
         UpdateCommandPreview();
+    }
+
+    private static readonly HashSet<string> Portable7zMethods = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Default", "LZMA2", "LZMA", "PPMd", "BZip2", "Deflate", "Copy"
+    };
+
+    private void UpdateCompatibilityWarning()
+    {
+        if (CompatibilityWarning is null || FormatCombo.SelectedItem is not ArchiveFormatSpec spec)
+        {
+            return;
+        }
+
+        string method = MethodCombo.SelectedItem?.ToString() ?? "Default";
+        bool exotic7z = string.Equals(spec.Id, "7z", StringComparison.OrdinalIgnoreCase) &&
+                        !Portable7zMethods.Contains(method);
+        bool zipCrypto = string.Equals(spec.Id, "zip", StringComparison.OrdinalIgnoreCase) &&
+                         EncryptionMethodCombo.SelectedIndex == 1 &&
+                         !string.IsNullOrEmpty(PasswordBox.Password);
+
+        if (exotic7z)
+        {
+            CompatibilityWarning.Text = $"{method} inside a .7z file will not open in stock 7-Zip. Use LZMA2 when someone else has to open the archive.";
+            CompatibilityWarning.Visibility = Visibility.Visible;
+        }
+        else if (zipCrypto)
+        {
+            CompatibilityWarning.Text = "ZipCrypto is an old ZIP password scheme. AES-256 is the method other current tools expect.";
+            CompatibilityWarning.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            CompatibilityWarning.Visibility = Visibility.Collapsed;
+        }
     }
 
     private CreateArchiveOptions BuildOptions()

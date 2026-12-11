@@ -251,8 +251,8 @@ public static class ModernCodecService
                 {
                     if (options.PathMode != ExtractPathMode.FlattenPaths)
                     {
-                        string dirDest = Path.GetFullPath(Path.Combine(rootFull, normalized.TrimStart('/')));
-                        if (dirDest.StartsWith(rootFull, StringComparison.OrdinalIgnoreCase))
+                        string? dirDest = ExtractionPathGuard.CombineContained(rootFull, normalized.TrimStart('/'));
+                        if (dirDest is not null)
                         {
                             Directory.CreateDirectory(dirDest);
                         }
@@ -269,10 +269,10 @@ public static class ModernCodecService
                     ? Path.GetFileName(normalized)
                     : normalized.TrimStart('/');
 
-                string destPath = Path.GetFullPath(Path.Combine(rootFull, relPath));
-                if (!destPath.StartsWith(rootFull, StringComparison.OrdinalIgnoreCase))
+                string? destPath = ExtractionPathGuard.CombineContained(rootFull, relPath);
+                if (destPath is null)
                 {
-                    continue; // Block Zip-Slip
+                    continue;
                 }
 
                 string? parent = Path.GetDirectoryName(destPath);

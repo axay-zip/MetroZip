@@ -3,7 +3,7 @@ using MetroZip.Core.Models;
 
 namespace MetroZip.Core.Engine;
 
-public static class SevenZipCliBuilder
+public static partial class SevenZipCliBuilder
 {
     public static string QuoteArg(string value)
     {
@@ -47,7 +47,7 @@ public static class SevenZipCliBuilder
         };
         args.Remove("-ba");
 
-        args.Add(string.IsNullOrEmpty(password) ? "-p-" : $"-p{QuoteInlineValue(password)}");
+        AddReadPasswordSwitch(args, password, embedSecret: false);
         args.Add(QuoteArg(archivePath));
         return string.Join(' ', args);
     }
@@ -60,9 +60,10 @@ public static class SevenZipCliBuilder
             "-bsp1",
             "-sccUTF-8",
             "-y",
-            string.IsNullOrEmpty(password) ? "-p-" : $"-p{QuoteInlineValue(password)}",
-            QuoteArg(archivePath)
+            "-snz"
         };
+        AddReadPasswordSwitch(args, password, embedSecret: false);
+        args.Add(QuoteArg(archivePath));
         return string.Join(' ', args);
     }
 
@@ -78,7 +79,8 @@ public static class SevenZipCliBuilder
             options.PathMode == ExtractPathMode.FlattenPaths ? "e" : "x",
             "-bsp1",
             "-sccUTF-8",
-            "-y"
+            "-y",
+            "-snz"
         };
 
         args.Add(options.OverwriteMode switch
@@ -90,23 +92,17 @@ public static class SevenZipCliBuilder
             _ => "-aoa"
         });
 
-        if (!string.IsNullOrEmpty(options.Password))
-        {
-            args.Add(maskPassword ? "-p***" : $"-p{QuoteInlineValue(options.Password)}");
-        }
-        else
-        {
-            args.Add("-p-");
-        }
+        AddReadPasswordSwitch(args, options.Password, embedSecret: false, maskPassword: maskPassword);
 
         if (!string.IsNullOrWhiteSpace(effectiveOutputDirectory))
         {
             args.Add(QuoteArg($"-o{effectiveOutputDirectory}"));
         }
 
-        if (!string.IsNullOrWhiteSpace(options.ExtraCliArguments))
+        string extraExtract = SanitizeExtraArguments(options.ExtraCliArguments);
+        if (!string.IsNullOrEmpty(extraExtract))
         {
-            args.Add(options.ExtraCliArguments.Trim());
+            args.Add(extraExtract);
         }
 
         args.Add(QuoteArg(options.ArchivePath));
@@ -201,7 +197,7 @@ public static class SevenZipCliBuilder
 
         if (formatSpec.SupportsEncryption && !string.IsNullOrEmpty(options.Password))
         {
-            args.Add(maskPassword ? "-p***" : $"-p{QuoteInlineValue(options.Password)}");
+            args.Add(maskPassword ? "-p***" : QuoteArg("-p" + options.Password));
 
             if (string.Equals(formatSpec.Id, "zip", StringComparison.OrdinalIgnoreCase))
             {
@@ -259,9 +255,10 @@ public static class SevenZipCliBuilder
             args.Add("-spf");
         }
 
-        if (!string.IsNullOrWhiteSpace(options.ExtraCliArguments))
+        string extraCreate = SanitizeExtraArguments(options.ExtraCliArguments);
+        if (!string.IsNullOrEmpty(extraCreate))
         {
-            args.Add(options.ExtraCliArguments.Trim());
+            args.Add(extraCreate);
         }
 
         args.Add(QuoteArg(options.OutputPath));
@@ -290,10 +287,10 @@ public static class SevenZipCliBuilder
         {
             "d",
             "-sccUTF-8",
-            "-y",
-            string.IsNullOrEmpty(password) ? "-p-" : $"-p{QuoteInlineValue(password)}",
-            QuoteArg(archivePath)
+            "-y"
         };
+        AddReadPasswordSwitch(args, password, embedSecret: false);
+        args.Add(QuoteArg(archivePath));
         foreach (string p in entryPaths)
         {
             if (!string.IsNullOrWhiteSpace(p)) args.Add(QuoteArg(p));
@@ -313,13 +310,40 @@ public static class SevenZipCliBuilder
         return trimmed.ToLowerInvariant();
     }
 
-    private static string QuoteInlineValue(string value)
+    /// <summary>
+    /// Read commands (list, test, extract, delete) never place the secret in the
+    /// argument string. The process runner writes it to stdin, which 7-Zip reads
+    /// when the archive asks for a password. Create still needs -p on the command
+    /// line because 7-Zip does not prompt while compressing.
+    /// </summary>
+    private static void AddReadPasswordSwitch(List<string> args, string? password, bool embedSecret, bool maskPassword = false)
     {
-        // Wrap values that may contain spaces or special shell chars
-        if (value.IndexOfAny([' ', '"', '\t', '&', '|', '^', '<', '>']) >= 0)
+        if (string.IsNullOrEmpty(password))
         {
-            return $"\"{value.Replace("\"", "\\\"")}\"";
+            args.Add("-p-");
+            return;
         }
-        return value;
+
+        if (maskPassword)
+        {
+            args.Add("-p***");
+            return;
+        }
+
+        if (embedSecret)
+        {
+            args.Add(QuoteArg("-p" + password));
+        }
     }
+
+    public static string SanitizeExtraArguments(string? extra)
+    {
+        if (string.IsNullOrWhiteSpace(extra)) return string.Empty;
+        string flat = extra.Replace('\r', ' ').Replace('\n', ' ');
+        flat = SpfSwitch().Replace(flat, " ");
+        return string.Join(' ', flat.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"-spf2?(?=\s|$)", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+    private static partial System.Text.RegularExpressions.Regex SpfSwitch();
 }

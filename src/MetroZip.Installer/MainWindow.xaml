@@ -153,16 +153,6 @@
                             </DockPanel>
                         </Border>
 
-                        <DockPanel>
-                            <CheckBox x:Name="DepNanaZipCheck" DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,2,10,0" />
-                            <StackPanel>
-                                <DockPanel>
-                                    <TextBlock Text="NanaZip Companion (M2Team.NanaZip via winget · Optional)" FontWeight="SemiBold" FontSize="12.5" />
-                                    <TextBlock x:Name="DepNanaZipStatus" Text="Optional" Foreground="{DynamicResource MahApps.Brushes.Gray2}" FontSize="11.5" HorizontalAlignment="Right" />
-                                </DockPanel>
-                                <TextBlock Text="Installs NanaZip alongside MetroZip if you want an additional external NanaZipC CLI engine." FontSize="11.5" Foreground="{DynamicResource MahApps.Brushes.Gray2}" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </DockPanel>
                     </StackPanel>
                 </Border>
 
