@@ -144,13 +144,6 @@ public static class InstallEngine
             outcome.Notes.Add(ok ? msg : $"Notice: {msg}");
         }
 
-        if (options.InstallNanaZipOptional && !DependencyManager.IsNanaZipInstalled())
-        {
-            progress?.Report((82, "Installing optional companion NanaZip via winget..."));
-            var (ok, msg) = await DependencyManager.InstallViaWingetAsync("M2Team.NanaZip");
-            outcome.Notes.Add(ok ? msg : $"Notice: {msg}");
-        }
-
         string mainExe = Path.Combine(targetDir, "MetroZip.exe");
         string uninstallerExe = Path.Combine(targetDir, "Uninstall.exe");
 

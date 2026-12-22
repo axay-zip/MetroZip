@@ -9,7 +9,8 @@ public sealed record ResolvedEngineInfo(
     string Version,
     string SfxPath,
     bool HasModernCodecsPlugin,
-    string[] DetectedCodecDlls);
+    string[] DetectedCodecDlls,
+    string TrustNote = "");
 
 public static class SevenZipPathResolver
 {
@@ -17,13 +18,22 @@ public static class SevenZipPathResolver
     {
         var candidates = new List<(string Path, string Name)>();
 
+        string? trustNote = null;
         string? effectiveCustom = !string.IsNullOrWhiteSpace(customExecutablePath)
             ? customExecutablePath
             : Environment.GetEnvironmentVariable("METROZIP_ENGINE_PATH");
 
         if (!string.IsNullOrWhiteSpace(effectiveCustom))
         {
-            candidates.Add((effectiveCustom.Trim(), "Custom 7-Zip Engine"));
+            string custom = effectiveCustom.Trim();
+            if (File.Exists(custom) && !AuthenticodeTrust.IsTrusted(custom))
+            {
+                trustNote = "The custom 7-Zip path was ignored because the file is not Authenticode-signed.";
+            }
+            else
+            {
+                candidates.Add((custom, "Custom 7-Zip Engine"));
+            }
         }
 
         string baseDir = AppContext.BaseDirectory;
@@ -86,7 +96,8 @@ public static class SevenZipPathResolver
                         version,
                         sfx,
                         codecs.Length > 0,
-                        codecs);
+                        codecs,
+                        trustNote ?? string.Empty);
                 }
             }
             catch
@@ -95,7 +106,7 @@ public static class SevenZipPathResolver
             }
         }
 
-        return new ResolvedEngineInfo(false, string.Empty, "Managed Codecs (SharpCompress + Brotli + Zstd + LZ4)", "1.0.0", string.Empty, true, ["BrotliStream", "ZstdSharp", "K4os.LZ4"]);
+        return new ResolvedEngineInfo(false, string.Empty, "Managed Codecs (SharpCompress + Brotli + Zstd + LZ4)", "1.0.0", string.Empty, true, ["BrotliStream", "ZstdSharp", "K4os.LZ4"], trustNote ?? string.Empty);
     }
 
     private static string ReadVersion(string exePath)

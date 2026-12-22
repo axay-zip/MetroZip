@@ -6,7 +6,7 @@ namespace MetroZip.Core.Engine;
 
 public static partial class SevenZipCliParser
 {
-    [GeneratedRegex(@"^\s*(\d{1,3})%(?:\s+\d+\s+-\s+|\s+-\s+|\s+)(.*)$")]
+    [GeneratedRegex(@"^\s*(\d{1,3})%(?:\s+(\d+)\s+-\s+|\s+-\s+|\s+)?(.*)$")]
     private static partial Regex ProgressRegex();
 
     public static ArchiveInfo ParseListOutput(string archivePath, string stdout, string engineName = "7-Zip")
@@ -172,8 +172,14 @@ public static partial class SevenZipCliParser
 
     public static bool TryParseProgressLine(string line, out double percentage, out string currentFile)
     {
+        return TryParseProgressLine(line, out percentage, out currentFile, out _);
+    }
+
+    public static bool TryParseProgressLine(string line, out double percentage, out string currentFile, out long bytesProcessed)
+    {
         percentage = 0;
         currentFile = string.Empty;
+        bytesProcessed = 0;
         if (string.IsNullOrWhiteSpace(line)) return false;
 
         var match = ProgressRegex().Match(line);
@@ -182,7 +188,11 @@ public static partial class SevenZipCliParser
         if (double.TryParse(match.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out percentage))
         {
             percentage = Math.Clamp(percentage, 0, 100);
-            currentFile = match.Groups[2].Value.Trim();
+            if (long.TryParse(match.Groups[2].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out long bytes))
+            {
+                bytesProcessed = bytes;
+            }
+            currentFile = match.Groups[3].Value.Trim();
             return true;
         }
 

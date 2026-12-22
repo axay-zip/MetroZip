@@ -52,7 +52,7 @@ public sealed class ArchiveService
         if (engine.Found)
         {
             string args = SevenZipCliBuilder.BuildListArguments(archivePath, password);
-            var (exitCode, stdout, stderr) = await RunProcessCaptureAsync(engine.ExecutablePath, args, null, ct);
+            var (exitCode, stdout, stderr) = await RunProcessCaptureAsync(engine.ExecutablePath, args, null, ct, password);
 
             string combined = stdout + "\n" + stderr;
             if (exitCode != 0)
@@ -80,120 +80,17 @@ public sealed class ArchiveService
         return TryInspectWithSharpCompress(archivePath, password);
     }
 
-    public async Task<ZipBombReport> AnalyzeZipBombWithNestedAsync(
+    public Task<ZipBombReport> AnalyzeZipBombWithNestedAsync(
         ArchiveInfo archive,
         string? password,
         ZipBombSettings settings,
         CancellationToken ct = default)
     {
-        var report = ZipBombAnalyzer.AnalyzeStatic(archive, settings);
-        if (!settings.Enabled || settings.InspectNestedArchivesDepth <= 0)
-        {
-            return report;
-        }
-
-        // Peek inside nested archives when the outer archive is reasonably small (<= 32 MB)
-        if (report.NestedArchiveCount > 0 &&
-            report.NestedArchiveCount <= 25 &&
-            archive.PhysicalSize <= 32L * 1024 * 1024)
-        {
-            var engine = GetEngineInfo();
-            if (engine.Found)
-            {
-                string tempDir = Path.Combine(Path.GetTempPath(), "MetroZip_Inspect_" + Guid.NewGuid().ToString("N"));
-                try
-                {
-                    Directory.CreateDirectory(tempDir);
-                    long accumulatedNestedBytes = 0;
-                    int layersChecked = 0;
-                    string? deepestExample = null;
-
-                    await InspectNestedRecursiveAsync(
-                        engine.ExecutablePath,
-                        archive.FilePath,
-                        password,
-                        tempDir,
-                        currentDepth: 1,
-                        maxDepth: Math.Min(settings.InspectNestedArchivesDepth, 3),
-                        ct,
-                        onLayer: (bytes, layer, example) =>
-                        {
-                            accumulatedNestedBytes += bytes;
-                            layersChecked = Math.Max(layersChecked, layer);
-                            deepestExample ??= example;
-                        });
-
-                    ZipBombAnalyzer.MergeNestedFindings(report, accumulatedNestedBytes, layersChecked, deepestExample);
-                }
-                catch
-                {
-                    // Best-effort nested inspection should never crash primary inspection
-                }
-                finally
-                {
-                    TryDeleteDirectory(tempDir);
-                }
-            }
-        }
-
-        return report;
-    }
-
-    private async Task InspectNestedRecursiveAsync(
-        string sevenZipExe,
-        string archivePath,
-        string? password,
-        string scratchRoot,
-        int currentDepth,
-        int maxDepth,
-        CancellationToken ct,
-        Action<long, int, string?> onLayer)
-    {
-        if (currentDepth > maxDepth || ct.IsCancellationRequested) return;
-
-        var listArgs = SevenZipCliBuilder.BuildListArguments(archivePath, password);
-        var (code, stdout, _) = await RunProcessCaptureAsync(sevenZipExe, listArgs, null, ct);
-        if (code != 0) return;
-
-        var info = SevenZipCliParser.ParseListOutput(archivePath, stdout);
-        if (currentDepth > 1)
-        {
-            onLayer(info.TotalUncompressedSize, currentDepth, info.FileName);
-        }
-
-        if (currentDepth >= maxDepth) return;
-
-        var nestedEntries = info.Entries
-            .Where(e => !e.IsDirectory && ArchiveFormatCatalog.IsArchiveFile(e.FullPath) && e.Size is > 0 and <= 16 * 1024 * 1024)
-            .Take(5)
-            .ToList();
-
-        if (nestedEntries.Count == 0) return;
-
-        string subTemp = Path.Combine(scratchRoot, $"d{currentDepth}_{Guid.NewGuid():N}");
-        Directory.CreateDirectory(subTemp);
-
-        var extractOpts = new ExtractOptions
-        {
-            ArchivePath = archivePath,
-            DestinationDirectory = subTemp,
-            SelectedPaths = nestedEntries.Select(e => e.FullPath).ToList(),
-            PathMode = ExtractPathMode.FlattenPaths,
-            OverwriteMode = OverwriteMode.RenameExtracted,
-            Password = password ?? string.Empty
-        };
-
-        string extractArgs = SevenZipCliBuilder.BuildExtractArguments(extractOpts, subTemp);
-        var (exCode, _, _) = await RunProcessCaptureAsync(sevenZipExe, extractArgs, null, ct);
-        if (exCode != 0) return;
-
-        foreach (string childArchive in Directory.EnumerateFiles(subTemp))
-        {
-            if (ArchiveFormatCatalog.IsArchiveFile(childArchive))
-            {
-                await InspectNestedRecursiveAsync(sevenZipExe, childArchive, password, scratchRoot, currentDepth + 1, maxDepth, ct, onLayer);
-            }
-        }
+        _ = password;
+        _ = ct;
+        // Listing is enough. Extracting nested archives into %TEMP% to "scan" them
+        // writes the payload before the user has agreed to extract.
+        return Task.FromResult(ZipBombAnalyzer.AnalyzeStatic(archive, settings));
     }
 
     public async Task<OperationResult> ExtractAsync(
@@ -210,7 +107,8 @@ public sealed class ArchiveService
 
         if (ModernCodecService.IsHandledNativelyForRead(options.ArchivePath))
         {
-            return await ModernCodecService.ExtractAsync(options, bombSettings, onZipBombDetected, progress, ct);
+            var modern = await ModernCodecService.ExtractAsync(options, bombSettings, onZipBombDetected, progress, ct);
+            return modern;
         }
 
         progress?.Report(new OperationProgress
@@ -355,9 +253,19 @@ public sealed class ArchiveService
     {
         string args = SevenZipCliBuilder.BuildExtractArguments(options, effectiveOutputDir);
         long baselineDirBytes = GetDirectorySizeSafe(effectiveOutputDir);
+        long reportedBytes = 0;
         ZipBombReport? runtimeTriggerReport = null;
 
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+
+        var observingProgress = new Progress<OperationProgress>(update =>
+        {
+            if (update.BytesProcessed > 0)
+            {
+                Interlocked.Exchange(ref reportedBytes, update.BytesProcessed);
+            }
+            progress?.Report(update);
+        });
 
         Task? monitorTask = null;
         if (bombSettings.Enabled && bombSettings.RuntimeSizeGuardEnabled && !bypassRuntime)
@@ -368,15 +276,17 @@ public sealed class ArchiveService
                 {
                     try
                     {
-                        await Task.Delay(150, linkedCts.Token);
+                        await Task.Delay(2000, linkedCts.Token);
                     }
                     catch (OperationCanceledException)
                     {
                         break;
                     }
 
-                    long currentSize = GetDirectorySizeSafe(effectiveOutputDir);
-                    long written = Math.Max(0, currentSize - baselineDirBytes);
+                    long fromEngine = Interlocked.Read(ref reportedBytes);
+                    long written = fromEngine > 0
+                        ? fromEngine
+                        : Math.Max(0, GetDirectorySizeSafe(effectiveOutputDir) - baselineDirBytes);
                     var eval = ZipBombAnalyzer.EvaluateRuntimeExpansion(
                         options.ArchivePath,
                         archivePhysicalBytes,
@@ -399,7 +309,7 @@ public sealed class ArchiveService
             StatusText = "Extracting archive..."
         });
 
-        var (exitCode, stdout, stderr) = await RunProcessWithProgressAsync(sevenZipExe, args, progress, linkedCts.Token);
+        var (exitCode, stdout, stderr) = await RunProcessWithProgressAsync(sevenZipExe, args, observingProgress, linkedCts.Token, options.Password);
 
         await linkedCts.CancelAsync();
         if (monitorTask is not null)
@@ -429,7 +339,7 @@ public sealed class ArchiveService
                         ExtraCliArguments = options.ExtraCliArguments
                     };
                     string retryArgs = SevenZipCliBuilder.BuildExtractArguments(retryOpts, effectiveOutputDir);
-                    var (rCode, rOut, rErr) = await RunProcessWithProgressAsync(sevenZipExe, retryArgs, progress, ct);
+                    var (rCode, rOut, rErr) = await RunProcessWithProgressAsync(sevenZipExe, retryArgs, progress, ct, options.Password);
                     return new OperationResult
                     {
                         Success = rCode == 0,
@@ -531,7 +441,7 @@ public sealed class ArchiveService
                 string args = SevenZipCliBuilder.BuildCreateArguments(options, engine.SfxPath, maskPassword: false, listFilePath: tempListFile);
                 progress?.Report(new OperationProgress { Percentage = 0, StatusText = $"Creating {Path.GetFileName(options.OutputPath)}..." });
 
-                var (exitCode, stdout, stderr) = await RunProcessWithProgressAsync(engine.ExecutablePath, args, progress, ct);
+                var (exitCode, stdout, stderr) = await RunProcessWithProgressAsync(engine.ExecutablePath, args, progress, ct, options.Password);
                 if (ct.IsCancellationRequested)
                 {
                     return new OperationResult { Success = false, AbortedByUser = true, Message = "Archive creation cancelled." };
@@ -581,7 +491,7 @@ public sealed class ArchiveService
         string args = SevenZipCliBuilder.BuildTestArguments(archivePath, password);
         progress?.Report(new OperationProgress { Percentage = 0, StatusText = "Testing archive integrity..." });
 
-        var (exitCode, stdout, stderr) = await RunProcessWithProgressAsync(engine.ExecutablePath, args, progress, ct);
+        var (exitCode, stdout, stderr) = await RunProcessWithProgressAsync(engine.ExecutablePath, args, progress, ct, password);
         string combined = stdout + "\n" + stderr;
 
         if (exitCode != 0 && SevenZipCliParser.IsPasswordError(combined))
@@ -623,7 +533,7 @@ public sealed class ArchiveService
         }
 
         string args = SevenZipCliBuilder.BuildDeleteEntriesArguments(archivePath, entryPaths, password);
-        var (exitCode, stdout, stderr) = await RunProcessCaptureAsync(engine.ExecutablePath, args, null, ct);
+        var (exitCode, stdout, stderr) = await RunProcessCaptureAsync(engine.ExecutablePath, args, null, ct, password);
 
         return new OperationResult
         {
@@ -753,6 +663,7 @@ public sealed class ArchiveService
 
                 int total = entries.Count;
                 int index = 0;
+                string? zone = MarkOfTheWeb.Read(options.ArchivePath);
 
                 foreach (var entry in entries)
                 {
@@ -764,11 +675,10 @@ public sealed class ArchiveService
                         ? Path.GetFileName(key)
                         : key.TrimStart('/');
 
-                    string destPath = Path.GetFullPath(Path.Combine(effectiveOutputDir, relativePath));
-                    string rootFull = Path.GetFullPath(effectiveOutputDir);
-                    if (!destPath.StartsWith(rootFull, StringComparison.OrdinalIgnoreCase))
+                    string? destPath = ExtractionPathGuard.CombineContained(effectiveOutputDir, relativePath);
+                    if (destPath is null)
                     {
-                        continue; // Never allow Zip-Slip in managed fallback
+                        continue;
                     }
 
                     string? parent = Path.GetDirectoryName(destPath);
@@ -784,6 +694,7 @@ public sealed class ArchiveService
                         ExtractFullPath = false,
                         Overwrite = options.OverwriteMode == OverwriteMode.OverwriteAll
                     });
+                    MarkOfTheWeb.Apply(destPath, zone);
 
                     index++;
                     progress?.Report(new OperationProgress
@@ -929,7 +840,8 @@ public sealed class ArchiveService
         string exePath,
         string arguments,
         IProgress<OperationProgress>? progress,
-        CancellationToken ct)
+        CancellationToken ct,
+        string? stdinPassword = null)
     {
         var psi = new ProcessStartInfo
         {
@@ -937,6 +849,8 @@ public sealed class ArchiveService
             Arguments = arguments,
             UseShellExecute = false,
             CreateNoWindow = true,
+            RedirectStandardInput = true,
+            StandardInputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             StandardOutputEncoding = Encoding.UTF8,
@@ -945,6 +859,7 @@ public sealed class ArchiveService
 
         using var process = new Process { StartInfo = psi };
         process.Start();
+        await WritePasswordAsync(process, stdinPassword);
 
         var stdoutTask = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
         var stderrTask = process.StandardError.ReadToEndAsync(CancellationToken.None);
@@ -968,7 +883,8 @@ public sealed class ArchiveService
         string exePath,
         string arguments,
         IProgress<OperationProgress>? progress,
-        CancellationToken ct)
+        CancellationToken ct,
+        string? stdinPassword = null)
     {
         var psi = new ProcessStartInfo
         {
@@ -976,6 +892,8 @@ public sealed class ArchiveService
             Arguments = arguments,
             UseShellExecute = false,
             CreateNoWindow = true,
+            RedirectStandardInput = true,
+            StandardInputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             StandardOutputEncoding = Encoding.UTF8,
@@ -990,12 +908,13 @@ public sealed class ArchiveService
         {
             if (e.Data is null) return;
             lock (stdoutBuilder) stdoutBuilder.AppendLine(e.Data);
-            if (progress is not null && SevenZipCliParser.TryParseProgressLine(e.Data, out double pct, out string file))
+            if (progress is not null && SevenZipCliParser.TryParseProgressLine(e.Data, out double pct, out string file, out long bytes))
             {
                 progress.Report(new OperationProgress
                 {
                     Percentage = pct,
                     CurrentFile = file,
+                    BytesProcessed = bytes,
                     StatusText = string.IsNullOrEmpty(file) ? $"{pct:0}% completed" : $"{pct:0}% - {file}"
                 });
             }
@@ -1010,6 +929,7 @@ public sealed class ArchiveService
         process.Start();
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
+        await WritePasswordAsync(process, stdinPassword);
 
         try
         {
@@ -1026,6 +946,22 @@ public sealed class ArchiveService
         lock (stdoutBuilder) stdout = stdoutBuilder.ToString();
         lock (stderrBuilder) stderr = stderrBuilder.ToString();
         return (exitCode, stdout, stderr);
+    }
+
+    private static async Task WritePasswordAsync(Process process, string? stdinPassword)
+    {
+        try
+        {
+            if (!string.IsNullOrEmpty(stdinPassword))
+            {
+                await process.StandardInput.WriteLineAsync(stdinPassword.Replace("\r", "").Replace("\n", ""));
+            }
+            process.StandardInput.Close();
+        }
+        catch
+        {
+            // The engine may exit before reading stdin when no password is required.
+        }
     }
 
     private static long GetDirectorySizeSafe(string dir)
