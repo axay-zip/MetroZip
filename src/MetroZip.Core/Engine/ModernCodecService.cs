@@ -221,6 +221,7 @@ public static class ModernCodecService
         Directory.CreateDirectory(options.DestinationDirectory);
         long physicalBytes = new FileInfo(options.ArchivePath).Length;
         long totalWritten = 0;
+        string? zone = MarkOfTheWeb.Read(options.ArchivePath);
 
         bool isTarWrapped = kind is
             ModernStreamKind.TarBrotli or
@@ -313,6 +314,7 @@ public static class ModernCodecService
                     }
                 }
 
+                MarkOfTheWeb.Apply(destPath, zone);
                 count++;
                 progress?.Report(new OperationProgress
                 {
@@ -366,6 +368,8 @@ public static class ModernCodecService
                     StatusText = $"Decompressing {ArchiveEntry.FormatBytes(totalWritten)}..."
                 });
             }
+            await outStream.DisposeAsync();
+            MarkOfTheWeb.Apply(targetFile, zone);
         }
 
         if (options.DeleteArchiveAfterExtract)

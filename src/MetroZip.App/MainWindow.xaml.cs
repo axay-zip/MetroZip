@@ -790,6 +790,18 @@ public partial class MainWindow : MetroWindow
     private async Task PreviewEntryAsync(EntryViewRow row)
     {
         if (_currentArchive is null) return;
+        if (!PreviewSafety.OpensWithoutWarning(row.FullPath))
+        {
+            var answer = MessageBox.Show(
+                this,
+                $"\"{Path.GetFileName(row.FullPath)}\" can run code or change settings when it is opened.\n\nOpen it only if you trust where this archive came from. Open it now?",
+                "MetroZip",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
+                MessageBoxResult.No);
+            if (answer != MessageBoxResult.Yes) return;
+        }
+
         string tempDir = Path.Combine(Path.GetTempPath(), "MetroZip_Preview_" + Guid.NewGuid().ToString("N")[..8]);
         var opts = new ExtractOptions
         {

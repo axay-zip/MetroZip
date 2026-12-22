@@ -2,56 +2,48 @@ namespace MetroZip.Core.Engine;
 
 /// <summary>
 /// Copies the archive's Zone.Identifier stream onto extracted files so SmartScreen
-/// still treats them as coming from the internet.
+/// still treats them as coming from the internet. Only files MetroZip wrote itself
+/// are marked: 7-Zip does its own marking through the -snz switch.
 /// </summary>
 public static class MarkOfTheWeb
 {
-    public static int Propagate(string sourceFile, string destinationDirectory)
+    /// <summary>Reads the zone data of a downloaded file, or null when it has none.</summary>
+    public static string? Read(string sourceFile)
     {
-        if (!OperatingSystem.IsWindows() ||
-            string.IsNullOrWhiteSpace(sourceFile) ||
-            string.IsNullOrWhiteSpace(destinationDirectory) ||
-            !File.Exists(sourceFile) ||
-            !Directory.Exists(destinationDirectory))
+        if (!OperatingSystem.IsWindows() || string.IsNullOrWhiteSpace(sourceFile))
         {
-            return 0;
+            return null;
         }
 
-        string zonePath = sourceFile + ":Zone.Identifier";
-        if (!File.Exists(zonePath))
-        {
-            return 0;
-        }
-
-        string zone;
         try
         {
-            zone = File.ReadAllText(zonePath);
+            string zonePath = sourceFile + ":Zone.Identifier";
+            string? zone = File.Exists(zonePath) ? File.ReadAllText(zonePath) : null;
+            return string.IsNullOrWhiteSpace(zone) ? null : zone;
         }
-        catch
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return 0;
+            return null;
+        }
+    }
+
+    /// <summary>Marks one extracted file. Does nothing when <paramref name="zone"/> is null.</summary>
+    public static bool Apply(string extractedFile, string? zone)
+    {
+        if (zone is null || !OperatingSystem.IsWindows() || !File.Exists(extractedFile))
+        {
+            return false;
         }
 
-        if (string.IsNullOrWhiteSpace(zone))
+        try
         {
-            return 0;
+            File.WriteAllText(extractedFile + ":Zone.Identifier", zone);
+            return true;
         }
-
-        int copied = 0;
-        foreach (string file in Directory.EnumerateFiles(destinationDirectory, "*", SearchOption.AllDirectories))
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            try
-            {
-                File.WriteAllText(file + ":Zone.Identifier", zone);
-                copied++;
-            }
-            catch
-            {
-                // A locked file should not fail the extract that already succeeded.
-            }
+            // FAT and some network drives have no alternate streams. The extract itself succeeded.
+            return false;
         }
-
-        return copied;
     }
 }

@@ -108,7 +108,7 @@ public sealed class ArchiveService
         if (ModernCodecService.IsHandledNativelyForRead(options.ArchivePath))
         {
             var modern = await ModernCodecService.ExtractAsync(options, bombSettings, onZipBombDetected, progress, ct);
-            return FinishExtract(options, modern);
+            return modern;
         }
 
         progress?.Report(new OperationProgress
@@ -210,7 +210,7 @@ public sealed class ArchiveService
 
                 result.OutputPath = options.DestinationDirectory;
                 result.ZipBombReport ??= report;
-                return FinishExtract(options, result);
+                return result;
             }
 
             // SharpCompress fallback
@@ -231,7 +231,7 @@ public sealed class ArchiveService
 
             scResult.OutputPath = options.DestinationDirectory;
             scResult.ZipBombReport ??= report;
-            return FinishExtract(options, scResult);
+            return scResult;
         }
         catch (OperationCanceledException)
         {
@@ -441,7 +441,7 @@ public sealed class ArchiveService
                 string args = SevenZipCliBuilder.BuildCreateArguments(options, engine.SfxPath, maskPassword: false, listFilePath: tempListFile);
                 progress?.Report(new OperationProgress { Percentage = 0, StatusText = $"Creating {Path.GetFileName(options.OutputPath)}..." });
 
-                var (exitCode, stdout, stderr) = await RunProcessWithProgressAsync(engine.ExecutablePath, args, progress, ct, null);
+                var (exitCode, stdout, stderr) = await RunProcessWithProgressAsync(engine.ExecutablePath, args, progress, ct, options.Password);
                 if (ct.IsCancellationRequested)
                 {
                     return new OperationResult { Success = false, AbortedByUser = true, Message = "Archive creation cancelled." };
@@ -663,6 +663,7 @@ public sealed class ArchiveService
 
                 int total = entries.Count;
                 int index = 0;
+                string? zone = MarkOfTheWeb.Read(options.ArchivePath);
 
                 foreach (var entry in entries)
                 {
@@ -693,6 +694,7 @@ public sealed class ArchiveService
                         ExtractFullPath = false,
                         Overwrite = options.OverwriteMode == OverwriteMode.OverwriteAll
                     });
+                    MarkOfTheWeb.Apply(destPath, zone);
 
                     index++;
                     progress?.Report(new OperationProgress
@@ -834,15 +836,6 @@ public sealed class ArchiveService
         return candidate;
     }
 
-    private static OperationResult FinishExtract(ExtractOptions options, OperationResult result)
-    {
-        if (result.Success)
-        {
-            MarkOfTheWeb.Propagate(options.ArchivePath, options.DestinationDirectory);
-        }
-        return result;
-    }
-
     private static async Task<(int ExitCode, string Stdout, string Stderr)> RunProcessCaptureAsync(
         string exePath,
         string arguments,
@@ -857,6 +850,7 @@ public sealed class ArchiveService
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardInput = true,
+            StandardInputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             StandardOutputEncoding = Encoding.UTF8,
@@ -899,6 +893,7 @@ public sealed class ArchiveService
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardInput = true,
+            StandardInputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false),
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             StandardOutputEncoding = Encoding.UTF8,

@@ -47,7 +47,7 @@ public static partial class SevenZipCliBuilder
         };
         args.Remove("-ba");
 
-        AddReadPasswordSwitch(args, password, embedSecret: false);
+        AddReadPasswordSwitch(args, password);
         args.Add(QuoteArg(archivePath));
         return string.Join(' ', args);
     }
@@ -62,7 +62,7 @@ public static partial class SevenZipCliBuilder
             "-y",
             "-snz"
         };
-        AddReadPasswordSwitch(args, password, embedSecret: false);
+        AddReadPasswordSwitch(args, password);
         args.Add(QuoteArg(archivePath));
         return string.Join(' ', args);
     }
@@ -92,7 +92,7 @@ public static partial class SevenZipCliBuilder
             _ => "-aoa"
         });
 
-        AddReadPasswordSwitch(args, options.Password, embedSecret: false, maskPassword: maskPassword);
+        AddReadPasswordSwitch(args, options.Password, maskPassword);
 
         if (!string.IsNullOrWhiteSpace(effectiveOutputDirectory))
         {
@@ -197,7 +197,8 @@ public static partial class SevenZipCliBuilder
 
         if (formatSpec.SupportsEncryption && !string.IsNullOrEmpty(options.Password))
         {
-            args.Add(maskPassword ? "-p***" : QuoteArg("-p" + options.Password));
+            // A bare -p makes 7-Zip read the password from stdin, where other processes cannot see it.
+            args.Add(maskPassword ? "-p***" : "-p");
 
             if (string.Equals(formatSpec.Id, "zip", StringComparison.OrdinalIgnoreCase))
             {
@@ -289,7 +290,7 @@ public static partial class SevenZipCliBuilder
             "-sccUTF-8",
             "-y"
         };
-        AddReadPasswordSwitch(args, password, embedSecret: false);
+        AddReadPasswordSwitch(args, password);
         args.Add(QuoteArg(archivePath));
         foreach (string p in entryPaths)
         {
@@ -313,10 +314,9 @@ public static partial class SevenZipCliBuilder
     /// <summary>
     /// Read commands (list, test, extract, delete) never place the secret in the
     /// argument string. The process runner writes it to stdin, which 7-Zip reads
-    /// when the archive asks for a password. Create still needs -p on the command
-    /// line because 7-Zip does not prompt while compressing.
+    /// when the archive asks for a password. Create passes a bare -p for the same reason.
     /// </summary>
-    private static void AddReadPasswordSwitch(List<string> args, string? password, bool embedSecret, bool maskPassword = false)
+    private static void AddReadPasswordSwitch(List<string> args, string? password, bool maskPassword = false)
     {
         if (string.IsNullOrEmpty(password))
         {
@@ -328,11 +328,6 @@ public static partial class SevenZipCliBuilder
         {
             args.Add("-p***");
             return;
-        }
-
-        if (embedSecret)
-        {
-            args.Add(QuoteArg("-p" + password));
         }
     }
 
