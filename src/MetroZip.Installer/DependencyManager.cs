@@ -21,6 +21,9 @@ public static class DependencyManager
     public const string SevenZipZstdCodecsUrl =
         "https://github.com/mcmilk/7-Zip-zstd/releases/download/v26.05-v1.5.7-R1/Codecs-x64.7z";
 
+    public const string SevenZipZstdCodecsSha256 =
+        "58617CDA5A1797628D0DAD48928859A8626055B1066AC9A6CA78C951882D7172";
+
     public static List<DependencyStatus> InspectDependencies(string targetInstallDir)
     {
         bool hasDotNet10 = IsDotNet10DesktopInstalled();
@@ -29,7 +32,6 @@ public static class DependencyManager
         bool hasCodecs = File.Exists(Path.Combine(codecsDir, "brotli.dll")) &&
                          File.Exists(Path.Combine(codecsDir, "zstd.dll")) &&
                          File.Exists(Path.Combine(codecsDir, "lz4.dll"));
-        bool hasNanaZip = IsNanaZipInstalled();
 
         return
         [
@@ -66,17 +68,6 @@ public static class DependencyManager
                 IsOptional = true,
                 SelectedForInstall = false
             },
-            new DependencyStatus
-            {
-                Id = "nanazip",
-                Name = "NanaZip CLI / Modern Windows Shell Companion (Optional)",
-                Purpose = "Installs M2Team.NanaZip via winget for additional native Windows 11 modern context menu integration.",
-                SourceAndLicense = "GitHub / Microsoft Store (via winget) · MIT",
-                StatusText = hasNanaZip ? "Already Installed ✓" : (hasWinget ? "Optional — Install via winget" : "winget unavailable"),
-                IsInstalled = hasNanaZip,
-                IsOptional = true,
-                SelectedForInstall = false
-            }
         ];
     }
 
@@ -135,6 +126,11 @@ public static class DependencyManager
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(45) };
             http.DefaultRequestHeaders.UserAgent.ParseAdd("MetroZip-Installer/1.0");
             byte[] bytes = await http.GetByteArrayAsync(GetCodecsDownloadUrl(), ct);
+            string hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
+            if (!string.Equals(hash, SevenZipZstdCodecsSha256, StringComparison.OrdinalIgnoreCase))
+            {
+                return (false, "Refused the codec download because its SHA-256 does not match the pinned 7-Zip-zstd release.");
+            }
             await File.WriteAllBytesAsync(tempArchive, bytes, ct);
 
             var psi = new ProcessStartInfo

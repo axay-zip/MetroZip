@@ -39,7 +39,7 @@ MetroZip/
 ├── LICENSE                      # MIT License
 ├── MetroZip.slnx                # .NET solution file
 ├── README.md
-└── requirements.txt             # SDK, NuGet, and external tool dependency manifest
+└── DEPENDENCIES.txt             # SDK, NuGet, and external tool dependency manifest (not a pip file)
 ```
 
 ---

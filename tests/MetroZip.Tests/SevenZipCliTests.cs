@@ -98,7 +98,8 @@ public sealed class SevenZipCliTests
         Assert.Contains("-v100m", preview);
         Assert.Contains("-p***", preview);
         Assert.DoesNotContain("SuperSecretPassword", preview);
-        Assert.Contains("-pSuperSecretPassword", actual);
+        Assert.DoesNotContain("SuperSecretPassword", actual);
+        Assert.Contains(" -p ", actual);
         Assert.Contains("-mhe=on", preview);
         Assert.Contains("-sdel", preview);
         Assert.Contains("-snl", preview);

@@ -114,26 +114,14 @@
 
                             <TextBlock Grid.Row="3" Grid.Column="0" Text="Compression Method" VerticalAlignment="Center" Margin="0,4" />
                             <ComboBox x:Name="MethodCombo" Grid.Row="3" Grid.Column="1" SelectionChanged="OptionChanged" Margin="0,4" />
-
-                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Dictionary Size" VerticalAlignment="Center" Margin="0,4" />
-                            <ComboBox x:Name="DictionaryCombo" Grid.Row="4" Grid.Column="1" SelectionChanged="OptionChanged" Margin="0,4" />
-
-                            <TextBlock Grid.Row="5" Grid.Column="0" Text="Word Size" VerticalAlignment="Center" Margin="0,4" />
-                            <ComboBox x:Name="WordSizeCombo" Grid.Row="5" Grid.Column="1" SelectionChanged="OptionChanged" Margin="0,4" />
-
-                            <TextBlock Grid.Row="6" Grid.Column="0" Text="Solid Block Size" VerticalAlignment="Center" Margin="0,4" />
-                            <ComboBox x:Name="SolidCombo" Grid.Row="6" Grid.Column="1" SelectionChanged="OptionChanged" Margin="0,4" />
-
-                            <TextBlock Grid.Row="7" Grid.Column="0" Text="CPU Threads" VerticalAlignment="Center" Margin="0,4" />
-                            <StackPanel Grid.Row="7" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
-                                <Slider x:Name="ThreadsSlider" Width="210" Minimum="1" Maximum="32" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="OptionChanged" VerticalAlignment="Center" />
-                                <TextBlock x:Name="ThreadsLabel" Text="8" Margin="10,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" />
-                            </StackPanel>
-
-                            <TextBlock Grid.Row="8" Grid.Column="0" Text="Split to Volumes" VerticalAlignment="Center" Margin="0,4" />
-                            <ComboBox x:Name="VolumeCombo" Grid.Row="8" Grid.Column="1" IsEditable="True" TextBoxBase.TextChanged="OptionChanged" SelectionChanged="OptionChanged" Margin="0,4" ToolTip="Leave empty for single file, or enter size like 10M, 100M, 700M, 4G" />
                         </Grid>
                     </Border>
+
+                    <TextBlock x:Name="CompatibilityWarning"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,12"
+                               Visibility="Collapsed"
+                               Foreground="{DynamicResource MahApps.Brushes.Accent}" />
 
                     <!-- Encryption Card -->
                     <Border Style="{StaticResource MetroCardBorderStyle}" Margin="0,0,0,12">
@@ -174,10 +162,36 @@
                         </Grid>
                     </Border>
 
-                    <!-- Advanced Liberty Options -->
-                    <Border Style="{StaticResource MetroCardBorderStyle}">
+                    <Expander Header="Advanced" IsExpanded="False" Margin="0,0,0,4">
                         <StackPanel>
-                            <TextBlock Text="ADVANCED LIBERTY &amp; OPTIONS" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource MahApps.Brushes.Accent}" Margin="0,0,0,10" />
+                            <Grid Margin="0,10,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="150" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" Grid.Column="0" Text="Dictionary Size" VerticalAlignment="Center" Margin="0,4" />
+                                <ComboBox x:Name="DictionaryCombo" Grid.Row="0" Grid.Column="1" SelectionChanged="OptionChanged" Margin="0,4" />
+                                <TextBlock Grid.Row="1" Grid.Column="0" Text="Word Size" VerticalAlignment="Center" Margin="0,4" />
+                                <ComboBox x:Name="WordSizeCombo" Grid.Row="1" Grid.Column="1" SelectionChanged="OptionChanged" Margin="0,4" />
+                                <TextBlock Grid.Row="2" Grid.Column="0" Text="Solid Block Size" VerticalAlignment="Center" Margin="0,4" />
+                                <ComboBox x:Name="SolidCombo" Grid.Row="2" Grid.Column="1" SelectionChanged="OptionChanged" Margin="0,4" />
+                                <TextBlock Grid.Row="3" Grid.Column="0" Text="CPU Threads" VerticalAlignment="Center" Margin="0,4" />
+                                <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
+                                    <Slider x:Name="ThreadsSlider" Width="210" Minimum="1" Maximum="32" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="OptionChanged" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="ThreadsLabel" Text="8" Margin="10,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold" />
+                                </StackPanel>
+                                <TextBlock Grid.Row="4" Grid.Column="0" Text="Split to Volumes" VerticalAlignment="Center" Margin="0,4" />
+                                <ComboBox x:Name="VolumeCombo" Grid.Row="4" Grid.Column="1" IsEditable="True" TextBoxBase.TextChanged="OptionChanged" SelectionChanged="OptionChanged" Margin="0,4" ToolTip="Leave empty for a single file, or enter a size like 100M" />
+                            </Grid>
+                        <Border Style="{StaticResource MetroCardBorderStyle}">
+                        <StackPanel>
 
                             <Grid Margin="0,0,0,8">
                                 <Grid.ColumnDefinitions>
@@ -206,9 +220,11 @@
                                      TextChanged="OptionChanged"
                                      FontFamily="Consolas"
                                      Padding="6"
-                                     mah:TextBoxHelper.Watermark="Optional raw 7-Zip flags..." />
+                                     mah:TextBoxHelper.Watermark="Optional 7-Zip flags. -spf is ignored." />
                         </StackPanel>
                     </Border>
+                        </StackPanel>
+                    </Expander>
                 </StackPanel>
             </ScrollViewer>
         </Grid>

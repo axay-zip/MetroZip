@@ -7,7 +7,7 @@ namespace MetroZip.Core.Services;
 
 public sealed class AppSettings
 {
-    public string ThemeBase { get; set; } = "Dark"; // "Dark" or "Light"
+    public string ThemeBase { get; set; } = "System"; // "System", "Dark", or "Light"
     public string AccentColor { get; set; } = "Cobalt";
     public string CustomSevenZipPath { get; set; } = string.Empty;
     public string DefaultCreateFormat { get; set; } = "7z";
@@ -17,6 +17,7 @@ public sealed class AppSettings
     public bool OpenFolderAfterExtract { get; set; } = true;
     public ZipBombSettings ZipBomb { get; set; } = new();
     public List<string> RecentArchives { get; set; } = [];
+    public Dictionary<string, string> RecentSafety { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>
@@ -66,6 +67,7 @@ public sealed class AppSettingsService
         settings ??= new AppSettings();
         settings.ZipBomb ??= new ZipBombSettings();
         settings.RecentArchives ??= [];
+        settings.RecentSafety ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         ApplyEnvironmentOverrides(settings);
         return settings;
     }
@@ -82,14 +84,22 @@ public sealed class AppSettingsService
         File.WriteAllText(SettingsFilePath, json);
     }
 
-    public void RecordRecentArchive(AppSettings settings, string archivePath)
+    public void RecordRecentArchive(AppSettings settings, string archivePath, string safety = "Unknown")
     {
         if (string.IsNullOrWhiteSpace(archivePath)) return;
         settings.RecentArchives.RemoveAll(p => string.Equals(p, archivePath, StringComparison.OrdinalIgnoreCase));
         settings.RecentArchives.Insert(0, archivePath);
-        if (settings.RecentArchives.Count > 15)
+        if (settings.RecentArchives.Count > 12)
         {
-            settings.RecentArchives.RemoveRange(15, settings.RecentArchives.Count - 15);
+            settings.RecentArchives.RemoveRange(12, settings.RecentArchives.Count - 12);
+        }
+
+        settings.RecentSafety ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        settings.RecentSafety[archivePath] = safety;
+        var keep = new HashSet<string>(settings.RecentArchives, StringComparer.OrdinalIgnoreCase);
+        foreach (string stale in settings.RecentSafety.Keys.Where(k => !keep.Contains(k)).ToList())
+        {
+            settings.RecentSafety.Remove(stale);
         }
         Save(settings);
     }

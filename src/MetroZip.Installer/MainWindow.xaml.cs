@@ -46,8 +46,6 @@ public partial class MainWindow : MetroWindow
 
         DepCodecsCheck.IsChecked = _cliArgs.Options.InstallModernCodecsPack;
         DepDotNetCheck.IsChecked = _cliArgs.Options.InstallDotNet10IfMissing;
-        DepNanaZipCheck.IsChecked = _cliArgs.Options.InstallNanaZipOptional;
-
         var (installed, _, _) = InstallEngine.DetectExistingInstallation();
         if (installed)
         {
@@ -107,17 +105,6 @@ public partial class MainWindow : MetroWindow
             DepDotNetCheck.IsEnabled = DependencyManager.FindWingetPath() is not null;
         }
 
-        var nanazip = deps.First(d => d.Id == "nanazip");
-        DepNanaZipStatus.Text = nanazip.StatusText;
-        if (nanazip.IsInstalled)
-        {
-            DepNanaZipCheck.IsChecked = false;
-            DepNanaZipCheck.IsEnabled = false;
-        }
-        else
-        {
-            DepNanaZipCheck.IsEnabled = DependencyManager.FindWingetPath() is not null;
-        }
     }
 
     private void BrowseDir_Click(object sender, RoutedEventArgs e)
@@ -144,8 +131,7 @@ public partial class MainWindow : MetroWindow
         AssociateCommonArchives = AssociateCheck.IsChecked == true,
         LaunchAfterInstall = LaunchCheck.IsChecked == true,
         InstallModernCodecsPack = DepCodecsCheck.IsChecked == true,
-        InstallDotNet10IfMissing = DepDotNetCheck.IsChecked == true,
-        InstallNanaZipOptional = DepNanaZipCheck.IsChecked == true
+        InstallDotNet10IfMissing = DepDotNetCheck.IsChecked == true
     };
 
     private async void Install_Click(object sender, RoutedEventArgs e)
@@ -177,9 +163,6 @@ public partial class MainWindow : MetroWindow
                 summaryLines.Add("• 7-Zip-zstd Modern Codec Pack (~763 KB from github.com/mcmilk/7-Zip-zstd: brotli, zstd, lz4, lz5, lizard, flzma2)");
             if (opts.InstallDotNet10IfMissing)
                 summaryLines.Add("• .NET 10 Windows Desktop Runtime (via winget: Microsoft.DotNet.DesktopRuntime.10)");
-            if (opts.InstallNanaZipOptional)
-                summaryLines.Add("• NanaZip Companion (via winget: M2Team.NanaZip)");
-
             summaryLines.Add("");
             summaryLines.Add("Proceed with installing these components?");
 
