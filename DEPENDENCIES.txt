@@ -22,5 +22,5 @@ xunit==2.9.3
 xunit.runner.visualstudio==2.8.2
 
 # External Open-Source Engines (Bundled / Installed by MetroZipSetup.exe)
-7-Zip==26.02
+7-Zip==26.07
 7-Zip-zstd-Codecs==26.05-v1.5.7-R1

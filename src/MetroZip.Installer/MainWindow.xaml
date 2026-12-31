@@ -119,7 +119,7 @@
                                 <CheckBox IsChecked="True" IsEnabled="False" DockPanel.Dock="Left" VerticalAlignment="Top" Margin="0,2,10,0" />
                                 <StackPanel>
                                     <DockPanel>
-                                        <TextBlock Text="7-Zip 26.02 Core Engine (7z.exe, 7z.dll, 7z.sfx)" FontWeight="SemiBold" FontSize="12.5" />
+                                        <TextBlock Text="7-Zip 26.07 Core Engine (7z.exe, 7z.dll, 7z.sfx)" FontWeight="SemiBold" FontSize="12.5" />
                                         <TextBlock x:Name="Dep7zStatus" Text="Included (~2.7 MB, LGPL/BSD)" Foreground="#4EC9B0" FontSize="11.5" HorizontalAlignment="Right" />
                                     </DockPanel>
                                     <TextBlock Text="Required for 50+ archive &amp; disk image formats (7z, RAR5, ISO, WIM, VHDX, CAB, NSIS, MSI)." FontSize="11.5" Foreground="{DynamicResource MahApps.Brushes.Gray2}" TextWrapping="Wrap" />

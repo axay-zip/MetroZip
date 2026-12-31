@@ -38,7 +38,7 @@ public static class DependencyManager
             new DependencyStatus
             {
                 Id = "7zip-core",
-                Name = "7-Zip 26.02 Core Engine (7z.exe, 7z.dll, 7z.sfx)",
+                Name = "7-Zip 26.07 Core Engine (7z.exe, 7z.dll, 7z.sfx)",
                 Purpose = "Required for 50+ archive & disk image formats (7z, RAR5, ISO, WIM, VHDX, CAB, NSIS, MSI).",
                 SourceAndLicense = "Bundled in Setup (~2.7 MB) · LGPL-2.1 / BSD-3-Clause",
                 StatusText = "Included (will install to Engine\\)",

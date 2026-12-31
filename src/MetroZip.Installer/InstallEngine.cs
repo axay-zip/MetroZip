@@ -127,7 +127,7 @@ public static class InstallEngine
             }
         });
 
-        outcome.Notes.Add("Installed MetroZip + bundled 7-Zip 26.02 core engine.");
+        outcome.Notes.Add("Installed MetroZip + bundled 7-Zip 26.07 core engine.");
 
         // Install approved external dependencies
         if (options.InstallModernCodecsPack)

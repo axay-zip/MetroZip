@@ -11,7 +11,7 @@ public sealed class SevenZipCliTests
     public void ParseListOutput_ParsesSolidEncryptedAndNormalEntries()
     {
         const string sampleOutput = """
-            7-Zip 26.02 (x64) : Copyright (c) 1999-2026 Igor Pavlov
+            7-Zip 26.07 (x64) : Copyright (c) 1999-2026 Igor Pavlov
 
             Listing archive: test.7z
 

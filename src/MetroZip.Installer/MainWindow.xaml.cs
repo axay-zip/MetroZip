@@ -157,7 +157,7 @@ public partial class MainWindow : MetroWindow
                 "",
                 "Dependencies & Components to Install:",
                 "• MetroZip App + Self-Contained .NET 10 Runtime",
-                "• 7-Zip 26.02 Core Engine (7z.exe, 7z.dll, 7z.sfx — bundled)"
+                "• 7-Zip 26.07 Core Engine (7z.exe, 7z.dll, 7z.sfx — bundled)"
             };
             if (opts.InstallModernCodecsPack)
                 summaryLines.Add("• 7-Zip-zstd Modern Codec Pack (~763 KB from github.com/mcmilk/7-Zip-zstd: brotli, zstd, lz4, lz5, lizard, flzma2)");

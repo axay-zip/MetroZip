@@ -59,7 +59,7 @@ MetroZip/
 2. Choose an installation mode:
    - **Current User Only (No Admin)**: Installs to `%LocalAppData%\Programs\MetroZip` with `HKCU` context menus. *(Restrictions: single Windows account only; cannot write to `Program Files` or `HKLM`; elevated apps may not show `HKCU` context menus due to UAC isolation; protected system destination folders remain restricted.)*
    - **All Users (Admin Privileges)**: Triggers UAC elevation and installs to `C:\Program Files\MetroZip` with machine-wide `HKLM` context menus.
-3. Review the **Dependencies & Modern Codecs** list (`7-Zip 26.02 Core Engine`, `7-Zip-zstd Modern Codecs`, optional `.NET 10 Desktop Runtime` / `NanaZip`) and click **Install Now**.
+3. Review the **Dependencies & Modern Codecs** list (`7-Zip 26.07 Core Engine`, `7-Zip-zstd Modern Codecs`, optional `.NET 10 Desktop Runtime` / `NanaZip`) and click **Install Now**.
 
 Silent CLI install example:
 ```powershell
